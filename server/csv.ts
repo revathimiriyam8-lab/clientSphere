@@ -40,3 +40,45 @@ export function parseCsv(input: string): Array<Record<string, string>> {
         inQuotes = false;
       } else {
         field += char;
+      }
+    } else if (char === '"') {
+      inQuotes = true;
+    } else if (char === ',') {
+      current.push(field.trim());
+      field = '';
+    } else if (char === '\r' && next === '\n') {
+      current.push(field.trim());
+      rows.push(current);
+      current = [];
+      field = '';
+      i += 1;
+    } else if (char === '\n' || char === '\r') {
+      current.push(field.trim());
+      rows.push(current);
+      current = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+
+  if (field.length > 0 || current.length > 0) {
+    current.push(field.trim());
+    rows.push(current);
+  }
+
+  const nonEmpty = rows.filter((r) => r.some((cell) => cell !== ''));
+  if (nonEmpty.length < 2) {
+    return [];
+  }
+
+  const headers = nonEmpty[0].map((h) => h.replace(/^\uFEFF/, '').trim());
+  return nonEmpty.slice(1).map((values) => {
+    const obj: Record<string, string> = {};
+    headers.forEach((header, idx) => {
+      const val = values[idx] ?? '';
+      obj[header] = val.startsWith("'") && /^[=+\-@]/.test(val.slice(1)) ? val.slice(1) : val;
+    });
+    return obj;
+  });
+}
