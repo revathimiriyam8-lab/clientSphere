@@ -33,3 +33,38 @@ export function formatRelativeDate(iso: string | undefined): string {
   if (diffDays === 1) return 'Yesterday';
   if (diffDays > 1 && diffDays < 30) return `${diffDays}d ago`;
   return formatShortDate(iso);
+}
+
+export function isOverdue(dateStr: string | undefined, completed = false): boolean {
+  if (!dateStr || completed) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return dateStr.slice(0, 10) < today;
+}
+
+export function getInitials(name: string): string {
+  const parts = (name || '?').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function safeHref(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
