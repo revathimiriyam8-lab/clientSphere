@@ -38,3 +38,43 @@
   .dark body {
     background-color: #0e1713;
     color: #ecebe6;
+  }
+
+  h1, h2, .font-editorial {
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for Kanban and tables */
+.crm-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.crm-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.crm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(28, 31, 29, 0.16);
+  border-radius: 9999px;
+}
+
+.dark .crm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(236, 235, 230, 0.18);
+}
