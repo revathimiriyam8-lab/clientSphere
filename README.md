@@ -55,3 +55,59 @@ npm run dev -- --port 3002
 
 Open:
 
+```text
+http://localhost:3000
+```
+
+For production builds:
+
+```bash
+npm run build
+npm start
+```
+
+## Project Structure
+
+```text
+clientsphere/
+├── server.ts
+├── server/
+│   ├── routes/
+│   ├── auth.ts
+│   ├── csv.ts
+│   ├── seedData.ts
+│   └── storage.ts
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── context/
+│   ├── lib/
+│   ├── pages/
+│   ├── types/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── data/
+│   ├── activities.json
+│   ├── companies.json
+│   ├── contacts.json
+│   ├── deals.json
+│   ├── leads.json
+│   ├── sessions.json
+│   ├── settings.json
+│   ├── tasks.json
+│   └── users.json
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── README.md
+```
+
+## Authentication
+
+The application includes local registration, login, and demo workspace sign-in using `scrypt` password hashing and cookie-based sessions stored in `data/sessions.json`. Authentication is intended for local demonstration use and is not production-grade security.
+
+## Project Goal
+
+To develop a comprehensive CRM platform that demonstrates customer lifecycle management, sales tracking, business workflows, and data-driven decision-making using TypeScript, React, Express, and local JSON persistence.
