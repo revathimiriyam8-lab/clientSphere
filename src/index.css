@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-950: #0c1f16;
+  --color-forest-900: #122c20;
+  --color-forest-800: #183a2b;
+  --color-forest-700: #1f4b38;
+  --color-forest-600: #286148;
+  --color-forest-500: #357b5c;
+  --color-ivory-50: #fdfcf9;
+  --color-ivory-100: #f7f5ef;
+  --color-ivory-200: #ece7dc;
+  --color-ivory-300: #ddd6c7;
+  --color-charcoal-900: #1c1f1d;
+  --color-charcoal-700: #3a403c;
+  --color-charcoal-500: #5f6661;
+  --color-brass-600: #9a6b2f;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #f7f5ef;
+    color: #1c1f1d;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body {
+    background-color: #0e1713;
+    color: #ecebe6;
