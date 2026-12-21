@@ -45,3 +45,49 @@ export interface Lead {
   id: string;
   name: string;
   email: string;
+  phone: string;
+  company: string;
+  source: LeadSource;
+  status: LeadStatus;
+  priority: PriorityLevel;
+  estimatedValue: number;
+  notes: string;
+  ownerId: string;
+  convertedContactId?: string;
+  convertedCompanyId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  companyId: string;
+  companyName: string;
+  jobTitle: string;
+  address: string;
+  tags: string[];
+  notes: string;
+  avatarUrl?: string;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  industry: string;
+  size: string;
+  location: string;
+  website: string;
+  primaryContact: string;
+  annualRevenue: number;
+  notes: string;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
