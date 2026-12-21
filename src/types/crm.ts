@@ -137,3 +137,49 @@ export interface TaskItem {
   relatedId?: string;
   relatedName?: string;
   ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppSettings {
+  companyName: string;
+  companyDomain: string;
+  companyAddress: string;
+  currency: string;
+  fiscalYearStart: string;
+  defaultLeadSource: LeadSource;
+  theme: ThemePreference;
+  compactTables: boolean;
+  weeklyDigestEmail: boolean;
+  followUpReminderDays: number;
+  updatedAt: string;
+}
+
+export interface DashboardSummary {
+  metrics: {
+    totalCustomers: number;
+    totalLeads: number;
+    activeDeals: number;
+    pendingTasks: number;
+    overdueTasks: number;
+    totalPipelineValue: number;
+    weightedPipelineValue: number;
+    wonRevenue: number;
+    conversionRate: number;
+  };
+  monthlySales: Array<{
+    month: string;
+    won: number;
+    pipeline: number;
+    dealsClosed: number;
+  }>;
+  pipelineByStage: Array<{
+    stage: DealStage;
+    count: number;
+    value: number;
+  }>;
+  leadStatusBreakdown: Array<{
+    status: LeadStatus;
+    count: number;
+  }>;
+  recentActivities: Activity[];
