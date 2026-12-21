@@ -933,3 +933,74 @@ crmRouter.get('/reports/analytics', async (_req, res) => {
     'Lost',
   ];
   const dealStageAnalysis = stages.map((stage) => {
+    const subset = deals.filter((d) => d.stage === stage);
+    return {
+      stage,
+      count: subset.length,
+      value: subset.reduce((s, d) => s + d.value, 0),
+      avgProbability:
+        subset.length > 0
+          ? Math.round(subset.reduce((s, d) => s + d.probability, 0) / subset.length)
+          : 0,
+    };
+  });
+
+  const owners = Array.from(new Set(deals.map((d) => d.owner || 'Unassigned')));
+  const ownerPerformance = owners.map((owner) => {
+    const subset = deals.filter((d) => (d.owner || 'Unassigned') === owner);
+    return {
+      owner,
+      wonValue: subset.filter((d) => d.stage === 'Won').reduce((s, d) => s + d.value, 0),
+      activeValue: subset
+        .filter((d) => d.stage !== 'Won' && d.stage !== 'Lost')
+        .reduce((s, d) => s + d.value, 0),
+      dealsCount: subset.length,
+    };
+  });
+
+  const convertedLeads = leads.filter((l) => l.status === 'Converted').length;
+
+  const analytics: ReportsAnalytics = {
+    summary: {
+      totalRevenueWon: totalWon,
+      activePipelineValue: totalActive,
+      averageDealSize:
+        deals.length > 0
+          ? Math.round((totalWon + totalActive) / (wonDeals.length + activeDeals.length || 1))
+          : 0,
+      winRate: closedCount > 0 ? Math.round((wonDeals.length / closedCount) * 1000) / 10 : 0,
+      leadConversionRate:
+        leads.length > 0 ? Math.round((convertedLeads / leads.length) * 1000) / 10 : 0,
+      totalLeads: leads.length,
+      totalContacts: contacts.length,
+      totalCompanies: companies.length,
+    },
+    leadBySource: leadBySource.sort((a, b) => b.value - a.value),
+    salesPerformance,
+    customerGrowth,
+    dealStageAnalysis,
+    ownerPerformance: ownerPerformance.sort((a, b) => b.wonValue - a.wonValue),
+  };
+
+  res.json(analytics);
+});
+
+// ---------- Settings ----------
+crmRouter.get('/settings', async (_req, res) => {
+  const settings = await readCollection<AppSettings>('settings', SEED_SETTINGS);
+  res.json({ settings });
+});
+
+crmRouter.put('/settings', async (req, res) => {
+  const parsed = settingsInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid settings' });
+    return;
+  }
+  const updated: AppSettings = {
+    ...parsed.data,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeCollection<AppSettings>('settings', updated);
+  res.json({ settings: updated });
+});
