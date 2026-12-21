@@ -142,3 +142,75 @@ const settingsInputSchema = z.object({
   companyName: z.string().trim().min(1).max(120),
   companyDomain: z.string().trim().max(120).optional().default(''),
   companyAddress: z.string().trim().max(240).optional().default(''),
+  currency: z.enum(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR']),
+  fiscalYearStart: z.string().trim().min(3).max(20),
+  defaultLeadSource: leadSourceEnum,
+  theme: z.enum(['ivory', 'forest-dark']),
+  compactTables: z.boolean(),
+  weeklyDigestEmail: z.boolean(),
+  followUpReminderDays: z.coerce.number().int().min(1).max(30),
+});
+
+function monthLabelsLast(count: number): Array<{ key: string; label: string }> {
+  const result: Array<{ key: string; label: string }> = [];
+  const now = new Date();
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    result.push({ key, label });
+  }
+  return result;
+}
+
+function monthKeyFromIso(iso: string | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export async function seedAllCollections(): Promise<void> {
+  await Promise.all([
+    readCollection<Company[]>('companies', SEED_COMPANIES),
+    readCollection<Contact[]>('contacts', SEED_CONTACTS),
+    readCollection<Lead[]>('leads', SEED_LEADS),
+    readCollection<Deal[]>('deals', SEED_DEALS),
+    readCollection<Activity[]>('activities', SEED_ACTIVITIES),
+    readCollection<TaskItem[]>('tasks', SEED_TASKS),
+    readCollection<AppSettings>('settings', SEED_SETTINGS),
+  ]);
+}
+
+// ---------- Dashboard Summary ----------
+crmRouter.get('/dashboard/summary', async (_req, res) => {
+  const [leads, contacts, deals, activities, tasks] = await Promise.all([
+    readCollection<Lead[]>('leads', SEED_LEADS),
+    readCollection<Contact[]>('contacts', SEED_CONTACTS),
+    readCollection<Deal[]>('deals', SEED_DEALS),
+    readCollection<Activity[]>('activities', SEED_ACTIVITIES),
+    readCollection<TaskItem[]>('tasks', SEED_TASKS),
+  ]);
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const activeDealsList = deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost');
+  const wonDealsList = deals.filter((d) => d.stage === 'Won');
+  const pendingTasksList = tasks.filter((t) => t.status !== 'Completed');
+  const overdueTasksList = pendingTasksList.filter((t) => t.dueDate < todayStr);
+  const convertedLeads = leads.filter((l) => l.status === 'Converted').length;
+
+  const months = monthLabelsLast(6);
+  const monthlySales = months.map((m) => {
+    const won = wonDealsList
+      .filter((d) => monthKeyFromIso(d.expectedCloseDate || d.updatedAt) === m.key)
+      .reduce((acc, d) => acc + d.value, 0);
+    const pipeline = deals
+      .filter((d) => monthKeyFromIso(d.createdAt) === m.key && d.stage !== 'Lost')
+      .reduce((acc, d) => acc + d.value, 0);
+    const dealsClosed = wonDealsList.filter(
+      (d) => monthKeyFromIso(d.expectedCloseDate || d.updatedAt) === m.key,
+    ).length;
+    return { month: m.label, won, pipeline, dealsClosed };
+  });
+
+  const stageOrder: DealStage[] = [
