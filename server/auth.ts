@@ -70,3 +70,74 @@ export async function ensureDemoUser(): Promise<void> {
   };
   await mutateCollection<StoredUser[]>('users', [], (current) =>
     current.length === 0 ? [demoUser] : current,
+  );
+}
+
+export async function createSession(userId: string): Promise<string> {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = hashSessionToken(token);
+  const now = new Date();
+  const expires = new Date(now.getTime() + SESSION_TTL_MS);
+
+  await mutateCollection<StoredSession[]>('sessions', [], (sessions) => {
+    const valid = sessions.filter((s) => new Date(s.expiresAt).getTime() > now.getTime());
+    valid.push({
+      tokenHash,
+      userId,
+      createdAt: now.toISOString(),
+      expiresAt: expires.toISOString(),
+    });
+    return valid.slice(-200);
+  });
+
+  return token;
+}
+
+export async function revokeSession(token: string | undefined): Promise<void> {
+  if (!token) return;
+  const tokenHash = hashSessionToken(token);
+  await mutateCollection<StoredSession[]>('sessions', [], (sessions) =>
+    sessions.filter((s) => s.tokenHash !== tokenHash),
+  );
+}
+
+function isSecureRequest(req: Request): boolean {
+  const proto = req.headers['x-forwarded-proto'];
+  if (typeof proto === 'string' && proto.split(',')[0].trim() === 'https') {
+    return true;
+  }
+  return req.secure;
+}
+
+export function setSessionCookie(req: Request, res: Response, token: string): void {
+  const secure = isSecureRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+  ];
+  if (secure) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req: Request, res: Response): void {
+  const secure = isSecureRequest(req);
+  const parts = [`${SESSION_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'Max-Age=0'];
+  if (secure) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function extractToken(req: Request): { token?: string; viaCookie: boolean } {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (token) return { token, viaCookie: false };
