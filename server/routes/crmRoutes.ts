@@ -717,3 +717,75 @@ crmRouter.patch('/deals/:id/stage', async (req, res) => {
 
 crmRouter.delete('/deals/:id', async (req, res) => {
   const { id } = req.params;
+  let removed = false;
+  await mutateCollection<Deal[]>('deals', SEED_DEALS, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Deal not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ---------- Activities CRUD ----------
+crmRouter.get('/activities', async (_req, res) => {
+  const activities = await readCollection<Activity[]>('activities', SEED_ACTIVITIES);
+  res.json({
+    items: [...activities].sort(
+      (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+    ),
+  });
+});
+
+crmRouter.post('/activities', async (req: AuthenticatedRequest, res) => {
+  const parsed = activityInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid activity fields' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const activity: Activity = {
+    id: generateId('act'),
+    ...parsed.data,
+    occurredAt: parsed.data.occurredAt || now,
+    followUpDate: parsed.data.followUpDate || undefined,
+    owner: parsed.data.owner || req.user!.name,
+    ownerId: req.user!.id,
+    createdAt: now,
+  };
+  await mutateCollection<Activity[]>('activities', SEED_ACTIVITIES, (list) => [activity, ...list]);
+  res.status(201).json({ item: activity });
+});
+
+crmRouter.patch('/activities/:id/follow-up', async (req, res) => {
+  const { id } = req.params;
+  const completed = Boolean(req.body?.completedFollowUp);
+  let updated: Activity | null = null;
+  await mutateCollection<Activity[]>('activities', SEED_ACTIVITIES, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, completedFollowUp: completed };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Activity not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.delete('/activities/:id', async (req, res) => {
+  const { id } = req.params;
+  let removed = false;
+  await mutateCollection<Activity[]>('activities', SEED_ACTIVITIES, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Activity not found.' });
+    return;
