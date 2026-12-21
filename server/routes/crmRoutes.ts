@@ -573,3 +573,75 @@ crmRouter.put('/companies/:id', async (req, res) => {
   const { id } = req.params;
   const website =
     parsed.data.website && !/^https?:\/\//i.test(parsed.data.website)
+      ? `https://${parsed.data.website}`
+      : parsed.data.website;
+  let updated: Company | null = null;
+  await mutateCollection<Company[]>('companies', SEED_COMPANIES, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, ...parsed.data, website, updatedAt: new Date().toISOString() };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Company not found.' });
+    return;
+  }
+  await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (contacts) =>
+    contacts.map((c) => (c.companyId === id ? { ...c, companyName: updated!.name } : c)),
+  );
+  res.json({ item: updated });
+});
+
+crmRouter.delete('/companies/:id', async (req, res) => {
+  const { id } = req.params;
+  let removed = false;
+  await mutateCollection<Company[]>('companies', SEED_COMPANIES, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Company not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ---------- Deals / Pipeline CRUD ----------
+crmRouter.get('/deals', async (_req, res) => {
+  const deals = await readCollection<Deal[]>('deals', SEED_DEALS);
+  res.json({ items: deals });
+});
+
+crmRouter.post('/deals', async (req: AuthenticatedRequest, res) => {
+  const parsed = dealInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid deal fields' });
+    return;
+  }
+  const [companies, contacts] = await Promise.all([
+    readCollection<Company[]>('companies', SEED_COMPANIES),
+    readCollection<Contact[]>('contacts', SEED_CONTACTS),
+  ]);
+  const company = companies.find((c) => c.id === parsed.data.companyId);
+  const contact = contacts.find((c) => c.id === parsed.data.contactId);
+  const now = new Date().toISOString();
+  const deal: Deal = {
+    id: generateId('dl'),
+    ...parsed.data,
+    companyId: company?.id ?? parsed.data.companyId,
+    companyName: company?.name ?? parsed.data.companyName,
+    contactId: contact?.id ?? parsed.data.contactId,
+    contactName: contact?.name ?? parsed.data.contactName,
+    owner: parsed.data.owner || req.user!.name,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<Deal[]>('deals', SEED_DEALS, (list) => [deal, ...list]);
+  res.status(201).json({ item: deal });
+});
+
+crmRouter.put('/deals/:id', async (req, res) => {
+  const parsed = dealInputSchema.safeParse(req.body);
