@@ -501,3 +501,75 @@ crmRouter.put('/contacts/:id', async (req, res) => {
   const { id } = req.params;
   let updated: Contact | null = null;
   await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = {
+        ...item,
+        ...parsed.data,
+        companyId: linkedCompany?.id ?? parsed.data.companyId,
+        companyName: linkedCompany?.name ?? parsed.data.companyName,
+        updatedAt: new Date().toISOString(),
+      };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Contact not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.delete('/contacts/:id', async (req, res) => {
+  const { id } = req.params;
+  let removed = false;
+  await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Contact not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ---------- Companies CRUD ----------
+crmRouter.get('/companies', async (_req, res) => {
+  const companies = await readCollection<Company[]>('companies', SEED_COMPANIES);
+  res.json({ items: companies });
+});
+
+crmRouter.post('/companies', async (req: AuthenticatedRequest, res) => {
+  const parsed = companyInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid company fields' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const website =
+    parsed.data.website && !/^https?:\/\//i.test(parsed.data.website)
+      ? `https://${parsed.data.website}`
+      : parsed.data.website;
+  const company: Company = {
+    id: generateId('cmp'),
+    ...parsed.data,
+    website,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<Company[]>('companies', SEED_COMPANIES, (list) => [company, ...list]);
+  res.status(201).json({ item: company });
+});
+
+crmRouter.put('/companies/:id', async (req, res) => {
+  const parsed = companyInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid company fields' });
+    return;
+  }
+  const { id } = req.params;
+  const website =
+    parsed.data.website && !/^https?:\/\//i.test(parsed.data.website)
