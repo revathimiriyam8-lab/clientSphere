@@ -645,3 +645,75 @@ crmRouter.post('/deals', async (req: AuthenticatedRequest, res) => {
 
 crmRouter.put('/deals/:id', async (req, res) => {
   const parsed = dealInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid deal fields' });
+    return;
+  }
+  const [companies, contacts] = await Promise.all([
+    readCollection<Company[]>('companies', SEED_COMPANIES),
+    readCollection<Contact[]>('contacts', SEED_CONTACTS),
+  ]);
+  const company = companies.find((c) => c.id === parsed.data.companyId);
+  const contact = contacts.find((c) => c.id === parsed.data.contactId);
+  const { id } = req.params;
+  let updated: Deal | null = null;
+  await mutateCollection<Deal[]>('deals', SEED_DEALS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = {
+        ...item,
+        ...parsed.data,
+        companyId: company?.id ?? parsed.data.companyId,
+        companyName: company?.name ?? parsed.data.companyName,
+        contactId: contact?.id ?? parsed.data.contactId,
+        contactName: contact?.name ?? parsed.data.contactName,
+        owner: parsed.data.owner || item.owner,
+        updatedAt: new Date().toISOString(),
+      };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Deal not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.patch('/deals/:id/stage', async (req, res) => {
+  const stageCheck = dealStageEnum.safeParse(req.body?.stage);
+  if (!stageCheck.success) {
+    res.status(400).json({ error: 'Invalid pipeline stage.' });
+    return;
+  }
+  const defaultProb: Record<DealStage, number> = {
+    Discovery: 20,
+    Qualification: 35,
+    Proposal: 55,
+    Negotiation: 80,
+    Won: 100,
+    Lost: 0,
+  };
+  const { id } = req.params;
+  let updated: Deal | null = null;
+  await mutateCollection<Deal[]>('deals', SEED_DEALS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = {
+        ...item,
+        stage: stageCheck.data,
+        probability: defaultProb[stageCheck.data],
+        updatedAt: new Date().toISOString(),
+      };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Deal not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.delete('/deals/:id', async (req, res) => {
+  const { id } = req.params;
