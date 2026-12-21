@@ -141,3 +141,74 @@ function extractToken(req: Request): { token?: string; viaCookie: boolean } {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
     if (token) return { token, viaCookie: false };
+  }
+  const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+  const cookieToken = cookies?.[SESSION_COOKIE_NAME];
+  if (cookieToken) {
+    return { token: cookieToken, viaCookie: true };
+  }
+  return { token: undefined, viaCookie: false };
+}
+
+function passesCsrfCheck(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    return true;
+  }
+  if (req.headers['x-requested-with'] === 'ClientSphere') {
+    return true;
+  }
+  const origin = req.headers.origin;
+  const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      return originHost === host.split(',')[0].trim();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function resolveUserFromRequest(req: AuthenticatedRequest): Promise<void> {
+  const { token, viaCookie } = extractToken(req);
+  if (!token) return;
+
+  const tokenHash = hashSessionToken(token);
+  const sessions = await readCollection<StoredSession[]>('sessions', []);
+  const now = Date.now();
+  const match = sessions.find(
+    (s) => s.tokenHash === tokenHash && new Date(s.expiresAt).getTime() > now,
+  );
+  if (!match) return;
+
+  const users = await readCollection<StoredUser[]>('users', []);
+  const user = users.find((u) => u.id === match.userId);
+  if (!user) return;
+
+  req.user = toPublicUser(user);
+  req.sessionToken = token;
+  req.authViaCookie = viaCookie;
+}
+
+export async function requireAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await resolveUserFromRequest(req);
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required. Please sign in.' });
+      return;
+    }
+    if (req.authViaCookie && !passesCsrfCheck(req)) {
+      res.status(403).json({ error: 'Request verification failed. Please reload and try again.' });
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
