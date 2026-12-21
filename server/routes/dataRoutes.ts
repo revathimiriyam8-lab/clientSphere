@@ -208,3 +208,72 @@ dataRouter.post('/import/:entity', async (req: AuthenticatedRequest, res) => {
       const tags = Array.isArray(tagsRaw)
         ? tagsRaw.map((t) => String(t).trim()).filter(Boolean)
         : String(tagsRaw)
+            .split(/[;,]/)
+            .map((t) => t.trim())
+            .filter(Boolean);
+      newContacts.push({
+        id: generateId('cnt'),
+        name: name.slice(0, 120),
+        email: email.slice(0, 160),
+        phone: String(row.phone ?? row.Phone ?? '').trim().slice(0, 40),
+        companyId: '',
+        companyName: String(row.companyName ?? row.company ?? row.Company ?? '').trim().slice(0, 120),
+        jobTitle: String(row.jobTitle ?? row.title ?? row['Job Title'] ?? '').trim().slice(0, 100),
+        address: String(row.address ?? row.Address ?? '').trim().slice(0, 240),
+        tags: tags.slice(0, 10),
+        notes: String(row.notes ?? row.Notes ?? '').trim().slice(0, 2000),
+        ownerId: req.user!.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (newContacts.length === 0) {
+      res.status(400).json({ error: 'No valid contacts found (name and valid email are required).' });
+      return;
+    }
+    await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (current) => [
+      ...newContacts,
+      ...current,
+    ]);
+    importedCount = newContacts.length;
+  } else if (entity === 'companies') {
+    const newCompanies: Company[] = [];
+    for (const row of rows.slice(0, 500)) {
+      const name = String(row.name ?? row.Name ?? '').trim();
+      if (!name) continue;
+      const revenue = Number(row.annualRevenue ?? row.revenue ?? 0);
+      const rawWebsite = String(row.website ?? row.Website ?? '').trim();
+      const safeWebsite =
+        rawWebsite && /^https?:\/\//i.test(rawWebsite)
+          ? rawWebsite
+          : rawWebsite && !rawWebsite.includes(':')
+            ? `https://${rawWebsite}`
+            : '';
+      newCompanies.push({
+        id: generateId('cmp'),
+        name: name.slice(0, 120),
+        industry: String(row.industry ?? row.Industry ?? 'General Business').trim().slice(0, 80),
+        size: String(row.size ?? row.Size ?? '10–50').trim().slice(0, 40),
+        location: String(row.location ?? row.Location ?? '').trim().slice(0, 120),
+        website: safeWebsite,
+        primaryContact: String(row.primaryContact ?? row['Primary Contact'] ?? '').trim().slice(0, 120),
+        annualRevenue: Number.isFinite(revenue) && revenue >= 0 ? revenue : 0,
+        notes: String(row.notes ?? row.Notes ?? '').trim().slice(0, 2000),
+        ownerId: req.user!.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (newCompanies.length === 0) {
+      res.status(400).json({ error: 'No valid companies found (name is required).' });
+      return;
+    }
+    await mutateCollection<Company[]>('companies', SEED_COMPANIES, (current) => [
+      ...newCompanies,
+      ...current,
+    ]);
+    importedCount = newCompanies.length;
+  }
+
+  res.status(201).json({ importedCount, entity });
+});
