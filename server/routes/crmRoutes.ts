@@ -358,3 +358,75 @@ crmRouter.post('/leads/:id/convert', async (req: AuthenticatedRequest, res) => {
   }
   if (lead.status === 'Converted' && lead.convertedContactId) {
     res.status(409).json({ error: 'This lead has already been converted to a customer.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const companies = await readCollection<Company[]>('companies', SEED_COMPANIES);
+  let company = companies.find(
+    (c) => c.name.toLowerCase() === lead.company.trim().toLowerCase(),
+  );
+  if (!company) {
+    company = {
+      id: generateId('cmp'),
+      name: lead.company.trim(),
+      industry: 'General Business',
+      size: '50–200',
+      location: 'Unspecified',
+      website: '',
+      primaryContact: lead.name,
+      annualRevenue: 0,
+      notes: `Created from lead conversion on ${now.slice(0, 10)}. ${lead.notes}`.trim(),
+      ownerId: req.user!.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const newCompany = company;
+    await mutateCollection<Company[]>('companies', SEED_COMPANIES, (list) => [newCompany, ...list]);
+  }
+
+  const contact: Contact = {
+    id: generateId('cnt'),
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    companyId: company.id,
+    companyName: company.name,
+    jobTitle: 'Primary Contact',
+    address: '',
+    tags: ['Converted Lead', lead.source],
+    notes: lead.notes,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (list) => [contact, ...list]);
+
+  let createdDeal: Deal | undefined;
+  if (createDeal) {
+    const closeDate = new Date();
+    closeDate.setDate(closeDate.getDate() + 30);
+    createdDeal = {
+      id: generateId('dl'),
+      title: dealTitle ?? `${company.name} Opportunity`,
+      companyId: company.id,
+      companyName: company.name,
+      contactId: contact.id,
+      contactName: contact.name,
+      stage: 'Qualification',
+      value: lead.estimatedValue || 0,
+      probability: 35,
+      expectedCloseDate: closeDate.toISOString().slice(0, 10),
+      owner: req.user!.name,
+      ownerId: req.user!.id,
+      notes: lead.notes,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const newDeal = createdDeal;
+    await mutateCollection<Deal[]>('deals', SEED_DEALS, (list) => [newDeal, ...list]);
+  }
+
+  let updatedLead: Lead = lead;
+  await mutateCollection<Lead[]>('leads', SEED_LEADS, (list) =>
+    list.map((item) => {
