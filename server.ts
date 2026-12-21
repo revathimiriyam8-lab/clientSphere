@@ -44,3 +44,49 @@ async function startServer(): Promise<void> {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'ClientSphere CRM' });
+  });
+
+  app.use('/api/auth', authRouter);
+  app.use('/api/crm', crmRouter);
+  app.use('/api/data', dataRouter);
+
+  app.use('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  if (IS_PROD) {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found.');
+      }
+    });
+  } else {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  }
+
+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('Server error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'An unexpected server error occurred.' });
+    }
+  });
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`ClientSphere CRM running on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start ClientSphere server:', err);
+  process.exit(1);
+});
