@@ -214,3 +214,75 @@ crmRouter.get('/dashboard/summary', async (_req, res) => {
   });
 
   const stageOrder: DealStage[] = [
+    'Discovery',
+    'Qualification',
+    'Proposal',
+    'Negotiation',
+    'Won',
+    'Lost',
+  ];
+  const pipelineByStage = stageOrder.map((stage) => {
+    const matching = deals.filter((d) => d.stage === stage);
+    return {
+      stage,
+      count: matching.length,
+      value: matching.reduce((sum, d) => sum + d.value, 0),
+    };
+  });
+
+  const statusOrder: LeadStatus[] = [
+    'New',
+    'Contacted',
+    'Qualified',
+    'Proposal',
+    'Converted',
+    'Lost',
+  ];
+  const leadStatusBreakdown = statusOrder.map((status) => ({
+    status,
+    count: leads.filter((l) => l.status === status).length,
+  }));
+
+  const recentActivities = [...activities]
+    .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
+    .slice(0, 6);
+
+  const upcomingFollowUps = [...activities]
+    .filter((a) => a.followUpDate && !a.completedFollowUp)
+    .sort((a, b) => (a.followUpDate ?? '').localeCompare(b.followUpDate ?? ''))
+    .slice(0, 5);
+
+  const upcomingTasks = [...pendingTasksList]
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 5);
+
+  const payload: DashboardSummary = {
+    metrics: {
+      totalCustomers: contacts.length,
+      totalLeads: leads.length,
+      activeDeals: activeDealsList.length,
+      pendingTasks: pendingTasksList.length,
+      overdueTasks: overdueTasksList.length,
+      totalPipelineValue: activeDealsList.reduce((sum, d) => sum + d.value, 0),
+      weightedPipelineValue: Math.round(
+        activeDealsList.reduce((sum, d) => sum + d.value * (d.probability / 100), 0),
+      ),
+      wonRevenue: wonDealsList.reduce((sum, d) => sum + d.value, 0),
+      conversionRate: leads.length > 0 ? Math.round((convertedLeads / leads.length) * 1000) / 10 : 0,
+    },
+    monthlySales,
+    pipelineByStage,
+    leadStatusBreakdown,
+    recentActivities,
+    upcomingFollowUps,
+    upcomingTasks,
+  };
+
+  res.json(payload);
+});
+
+// ---------- Leads CRUD & Conversion ----------
+crmRouter.get('/leads', async (_req, res) => {
+  const leads = await readCollection<Lead[]>('leads', SEED_LEADS);
+  res.json({ items: leads });
+});
