@@ -430,3 +430,74 @@ crmRouter.post('/leads/:id/convert', async (req: AuthenticatedRequest, res) => {
   let updatedLead: Lead = lead;
   await mutateCollection<Lead[]>('leads', SEED_LEADS, (list) =>
     list.map((item) => {
+      if (item.id !== id) return item;
+      updatedLead = {
+        ...item,
+        status: 'Converted',
+        convertedContactId: contact.id,
+        convertedCompanyId: company!.id,
+        updatedAt: now,
+      };
+      return updatedLead;
+    }),
+  );
+
+  const activity: Activity = {
+    id: generateId('act'),
+    type: 'Note',
+    subject: `Lead converted to customer: ${lead.name}`,
+    description: createdDeal
+      ? `Created contact ${contact.name}, linked company ${company.name}, and opened deal "${createdDeal.title}".`
+      : `Created contact ${contact.name} and linked to company ${company.name}.`,
+    relatedType: 'contact',
+    relatedId: contact.id,
+    relatedName: contact.name,
+    occurredAt: now,
+    owner: req.user!.name,
+    ownerId: req.user!.id,
+    createdAt: now,
+  };
+  await mutateCollection<Activity[]>('activities', SEED_ACTIVITIES, (list) => [activity, ...list]);
+
+  res.status(201).json({ lead: updatedLead, contact, company, deal: createdDeal });
+});
+
+// ---------- Contacts CRUD ----------
+crmRouter.get('/contacts', async (_req, res) => {
+  const contacts = await readCollection<Contact[]>('contacts', SEED_CONTACTS);
+  res.json({ items: contacts });
+});
+
+crmRouter.post('/contacts', async (req: AuthenticatedRequest, res) => {
+  const parsed = contactInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid contact fields' });
+    return;
+  }
+  const companies = await readCollection<Company[]>('companies', SEED_COMPANIES);
+  const linkedCompany = companies.find((c) => c.id === parsed.data.companyId);
+  const now = new Date().toISOString();
+  const contact: Contact = {
+    id: generateId('cnt'),
+    ...parsed.data,
+    companyId: linkedCompany?.id ?? parsed.data.companyId,
+    companyName: linkedCompany?.name ?? parsed.data.companyName,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (list) => [contact, ...list]);
+  res.status(201).json({ item: contact });
+});
+
+crmRouter.put('/contacts/:id', async (req, res) => {
+  const parsed = contactInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid contact fields' });
+    return;
+  }
+  const companies = await readCollection<Company[]>('companies', SEED_COMPANIES);
+  const linkedCompany = companies.find((c) => c.id === parsed.data.companyId);
+  const { id } = req.params;
+  let updated: Contact | null = null;
+  await mutateCollection<Contact[]>('contacts', SEED_CONTACTS, (list) =>
