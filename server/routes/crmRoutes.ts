@@ -286,3 +286,75 @@ crmRouter.get('/leads', async (_req, res) => {
   const leads = await readCollection<Lead[]>('leads', SEED_LEADS);
   res.json({ items: leads });
 });
+
+crmRouter.post('/leads', async (req: AuthenticatedRequest, res) => {
+  const parsed = leadInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid lead fields' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const lead: Lead = {
+    id: generateId('led'),
+    ...parsed.data,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<Lead[]>('leads', SEED_LEADS, (list) => [lead, ...list]);
+  res.status(201).json({ item: lead });
+});
+
+crmRouter.put('/leads/:id', async (req, res) => {
+  const parsed = leadInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid lead fields' });
+    return;
+  }
+  const { id } = req.params;
+  let updated: Lead | null = null;
+  await mutateCollection<Lead[]>('leads', SEED_LEADS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, ...parsed.data, updatedAt: new Date().toISOString() };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Lead not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.delete('/leads/:id', async (req, res) => {
+  const { id } = req.params;
+  let removed = false;
+  await mutateCollection<Lead[]>('leads', SEED_LEADS, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Lead not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+crmRouter.post('/leads/:id/convert', async (req: AuthenticatedRequest, res) => {
+  const { id } = req.params;
+  const createDeal = Boolean(req.body?.createDeal);
+  const dealTitle =
+    typeof req.body?.dealTitle === 'string' && req.body.dealTitle.trim()
+      ? req.body.dealTitle.trim().slice(0, 140)
+      : undefined;
+
+  const leads = await readCollection<Lead[]>('leads', SEED_LEADS);
+  const lead = leads.find((l) => l.id === id);
+  if (!lead) {
+    res.status(404).json({ error: 'Lead not found.' });
+    return;
+  }
+  if (lead.status === 'Converted' && lead.convertedContactId) {
+    res.status(409).json({ error: 'This lead has already been converted to a customer.' });
