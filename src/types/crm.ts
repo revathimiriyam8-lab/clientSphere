@@ -183,3 +183,49 @@ export interface DashboardSummary {
     count: number;
   }>;
   recentActivities: Activity[];
+  upcomingFollowUps: Activity[];
+  upcomingTasks: TaskItem[];
+}
+
+export interface ReportsAnalytics {
+  summary: {
+    totalRevenueWon: number;
+    activePipelineValue: number;
+    averageDealSize: number;
+    winRate: number;
+    leadConversionRate: number;
+    totalLeads: number;
+    totalContacts: number;
+    totalCompanies: number;
+  };
+  leadBySource: Array<{
+    source: string;
+    count: number;
+    converted: number;
+    value: number;
+    conversionRate: number;
+  }>;
+  salesPerformance: Array<{
+    month: string;
+    revenue: number;
+    target: number;
+    deals: number;
+  }>;
+  customerGrowth: Array<{
+    month: string;
+    contacts: number;
+    companies: number;
+  }>;
+  dealStageAnalysis: Array<{
+    stage: DealStage;
+    count: number;
+    value: number;
+    avgProbability: number;
+  }>;
+  ownerPerformance: Array<{
+    owner: string;
+    wonValue: number;
+    activeValue: number;
+    dealsCount: number;
+  }>;
+}
