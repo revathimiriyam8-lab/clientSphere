@@ -42,3 +42,46 @@ export async function apiRequest<T>(
       if (data?.error) message = String(data.error);
     } catch {
       // ignore non-json error bodies
+    }
+    throw new ApiError(message, response.status);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export async function downloadExport(entity: string, format: 'csv' | 'json'): Promise<void> {
+  const headers = new Headers({ 'X-Requested-With': 'ClientSphere' });
+  if (memoryToken) {
+    headers.set('Authorization', `Bearer ${memoryToken}`);
+  }
+  const res = await fetch(`/api/data/export/${encodeURIComponent(entity)}?format=${format}`, {
+    headers,
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    let message = 'Export failed.';
+    try {
+      const data = await res.json();
+      if (data?.error) message = String(data.error);
+    } catch {
+      // ignore
+    }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download =
+    entity === 'full-backup'
+      ? `clientsphere-backup-${stamp}.json`
+      : `clientsphere-${entity}-${stamp}.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
