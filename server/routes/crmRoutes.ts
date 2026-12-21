@@ -861,3 +861,75 @@ crmRouter.patch('/tasks/:id/status', async (req, res) => {
   res.json({ item: updated });
 });
 
+crmRouter.delete('/tasks/:id', async (req, res) => {
+  const { id } = req.params;
+  let removed = false;
+  await mutateCollection<TaskItem[]>('tasks', SEED_TASKS, (list) => {
+    const next = list.filter((item) => item.id !== id);
+    removed = next.length < list.length;
+    return next;
+  });
+  if (!removed) {
+    res.status(404).json({ error: 'Task not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// ---------- Reports & Analytics ----------
+crmRouter.get('/reports/analytics', async (_req, res) => {
+  const [leads, contacts, companies, deals] = await Promise.all([
+    readCollection<Lead[]>('leads', SEED_LEADS),
+    readCollection<Contact[]>('contacts', SEED_CONTACTS),
+    readCollection<Company[]>('companies', SEED_COMPANIES),
+    readCollection<Deal[]>('deals', SEED_DEALS),
+  ]);
+
+  const wonDeals = deals.filter((d) => d.stage === 'Won');
+  const lostDeals = deals.filter((d) => d.stage === 'Lost');
+  const activeDeals = deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost');
+  const totalWon = wonDeals.reduce((sum, d) => sum + d.value, 0);
+  const totalActive = activeDeals.reduce((sum, d) => sum + d.value, 0);
+  const closedCount = wonDeals.length + lostDeals.length;
+
+  const sources = Array.from(new Set(leads.map((l) => l.source)));
+  const leadBySource = sources.map((source) => {
+    const subset = leads.filter((l) => l.source === source);
+    const converted = subset.filter((l) => l.status === 'Converted').length;
+    return {
+      source,
+      count: subset.length,
+      converted,
+      value: subset.reduce((s, l) => s + l.estimatedValue, 0),
+      conversionRate: subset.length > 0 ? Math.round((converted / subset.length) * 1000) / 10 : 0,
+    };
+  });
+
+  const months = monthLabelsLast(6);
+  const salesPerformance = months.map((m, idx) => {
+    const matchedWon = wonDeals.filter(
+      (d) => monthKeyFromIso(d.expectedCloseDate || d.updatedAt) === m.key,
+    );
+    return {
+      month: m.label,
+      revenue: matchedWon.reduce((s, d) => s + d.value, 0),
+      target: 45000 + idx * 6000,
+      deals: matchedWon.length,
+    };
+  });
+
+  const customerGrowth = months.map((m) => ({
+    month: m.label,
+    contacts: contacts.filter((c) => monthKeyFromIso(c.createdAt) <= m.key).length,
+    companies: companies.filter((c) => monthKeyFromIso(c.createdAt) <= m.key).length,
+  }));
+
+  const stages: DealStage[] = [
+    'Discovery',
+    'Qualification',
+    'Proposal',
+    'Negotiation',
+    'Won',
+    'Lost',
+  ];
+  const dealStageAnalysis = stages.map((stage) => {
