@@ -138,3 +138,73 @@ dataRouter.post('/import/:entity', async (req: AuthenticatedRequest, res) => {
   if (rawContent.length > 2_000_000) {
     res.status(400).json({ error: 'Import file exceeds the 2 MB safety limit.' });
     return;
+  }
+
+  let rows: Array<Record<string, unknown>> = [];
+  try {
+    if (format === 'csv') {
+      rows = parseCsv(rawContent);
+    } else {
+      const parsed = JSON.parse(rawContent);
+      rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : [];
+    }
+  } catch {
+    res.status(400).json({
+      error: `Could not parse ${format.toUpperCase()} content. Check formatting and try again.`,
+    });
+    return;
+  }
+
+  if (rows.length === 0) {
+    res.status(400).json({ error: 'No valid records found in the uploaded file.' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  let importedCount = 0;
+
+  if (entity === 'leads') {
+    const newLeads: Lead[] = [];
+    for (const row of rows.slice(0, 500)) {
+      const name = String(row.name ?? row.Name ?? '').trim();
+      const email = String(row.email ?? row.Email ?? '').trim();
+      const company = String(row.company ?? row.Company ?? '').trim();
+      if (!name || !email || !email.includes('@')) continue;
+
+      const sourceRaw = String(row.source ?? row.Source ?? 'Website').trim() as LeadSource;
+      const statusRaw = String(row.status ?? row.Status ?? 'New').trim() as LeadStatus;
+      const priorityRaw = String(row.priority ?? row.Priority ?? 'Medium').trim() as PriorityLevel;
+      const estimatedValue = Number(row.estimatedValue ?? row.value ?? row['Estimated Value'] ?? 0);
+
+      newLeads.push({
+        id: generateId('led'),
+        name: name.slice(0, 120),
+        email: email.slice(0, 160),
+        phone: String(row.phone ?? row.Phone ?? '').trim().slice(0, 40),
+        company: (company || 'Independent').slice(0, 120),
+        source: VALID_SOURCES.includes(sourceRaw) ? sourceRaw : 'Website',
+        status: VALID_LEAD_STATUSES.includes(statusRaw) ? statusRaw : 'New',
+        priority: VALID_PRIORITIES.includes(priorityRaw) ? priorityRaw : 'Medium',
+        estimatedValue: Number.isFinite(estimatedValue) && estimatedValue >= 0 ? estimatedValue : 0,
+        notes: String(row.notes ?? row.Notes ?? '').trim().slice(0, 2000),
+        ownerId: req.user!.id,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (newLeads.length === 0) {
+      res.status(400).json({ error: 'No valid leads found (name and valid email are required).' });
+      return;
+    }
+    await mutateCollection<Lead[]>('leads', SEED_LEADS, (current) => [...newLeads, ...current]);
+    importedCount = newLeads.length;
+  } else if (entity === 'contacts') {
+    const newContacts: Contact[] = [];
+    for (const row of rows.slice(0, 500)) {
+      const name = String(row.name ?? row.Name ?? '').trim();
+      const email = String(row.email ?? row.Email ?? '').trim();
+      if (!name || !email || !email.includes('@')) continue;
+      const tagsRaw = row.tags ?? row.Tags ?? '';
+      const tags = Array.isArray(tagsRaw)
+        ? tagsRaw.map((t) => String(t).trim()).filter(Boolean)
+        : String(tagsRaw)
