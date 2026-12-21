@@ -789,3 +789,75 @@ crmRouter.delete('/activities/:id', async (req, res) => {
   if (!removed) {
     res.status(404).json({ error: 'Activity not found.' });
     return;
+  }
+  res.json({ ok: true });
+});
+
+// ---------- Tasks CRUD ----------
+crmRouter.get('/tasks', async (_req, res) => {
+  const tasks = await readCollection<TaskItem[]>('tasks', SEED_TASKS);
+  res.json({ items: [...tasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate)) });
+});
+
+crmRouter.post('/tasks', async (req: AuthenticatedRequest, res) => {
+  const parsed = taskInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid task fields' });
+    return;
+  }
+  const now = new Date().toISOString();
+  const task: TaskItem = {
+    id: generateId('tsk'),
+    ...parsed.data,
+    ownerId: req.user!.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await mutateCollection<TaskItem[]>('tasks', SEED_TASKS, (list) => [task, ...list]);
+  res.status(201).json({ item: task });
+});
+
+crmRouter.put('/tasks/:id', async (req, res) => {
+  const parsed = taskInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid task fields' });
+    return;
+  }
+  const { id } = req.params;
+  let updated: TaskItem | null = null;
+  await mutateCollection<TaskItem[]>('tasks', SEED_TASKS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, ...parsed.data, updatedAt: new Date().toISOString() };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Task not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
+crmRouter.patch('/tasks/:id/status', async (req, res) => {
+  const check = taskStatusEnum.safeParse(req.body?.status);
+  if (!check.success) {
+    res.status(400).json({ error: 'Invalid task status.' });
+    return;
+  }
+  const { id } = req.params;
+  let updated: TaskItem | null = null;
+  await mutateCollection<TaskItem[]>('tasks', SEED_TASKS, (list) =>
+    list.map((item) => {
+      if (item.id !== id) return item;
+      updated = { ...item, status: check.data, updatedAt: new Date().toISOString() };
+      return updated;
+    }),
+  );
+  if (!updated) {
+    res.status(404).json({ error: 'Task not found.' });
+    return;
+  }
+  res.json({ item: updated });
+});
+
