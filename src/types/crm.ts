@@ -91,3 +91,49 @@ export interface Company {
   updatedAt: string;
 }
 
+export interface Deal {
+  id: string;
+  title: string;
+  companyId: string;
+  companyName: string;
+  contactId: string;
+  contactName: string;
+  stage: DealStage;
+  value: number;
+  probability: number;
+  expectedCloseDate: string;
+  owner: string;
+  ownerId: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Activity {
+  id: string;
+  type: ActivityType;
+  subject: string;
+  description: string;
+  relatedType: 'lead' | 'contact' | 'deal' | 'company';
+  relatedId: string;
+  relatedName: string;
+  occurredAt: string;
+  followUpDate?: string;
+  completedFollowUp?: boolean;
+  owner: string;
+  ownerId: string;
+  createdAt: string;
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  description: string;
+  priority: PriorityLevel;
+  status: TaskStatus;
+  dueDate: string;
+  assignee: string;
+  relatedType?: 'lead' | 'contact' | 'deal' | 'company' | 'none';
+  relatedId?: string;
+  relatedName?: string;
+  ownerId: string;
