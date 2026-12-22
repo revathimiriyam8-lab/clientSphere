@@ -101,3 +101,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(res.user);
       await refreshSettings();
     },
+    [refreshSettings],
+  );
+
+  const loginDemo = useCallback(async () => {
+    const res = await apiRequest<{ user: UserPublic; token?: string }>('/api/auth/demo', {
+      method: 'POST',
+    });
+    if (res.token) setAuthToken(res.token);
+    setUser(res.user);
+    await refreshSettings();
+  }, [refreshSettings]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    } finally {
+      setAuthToken(null);
+      setUser(null);
+    }
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        settings,
+        loading,
+        theme,
+        currency: settings?.currency ?? 'USD',
+        login,
+        register,
+        loginDemo,
+        logout,
+        refreshSettings,
+        applyTheme,
+        setUser,
+        setSettings,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return ctx;
+}
