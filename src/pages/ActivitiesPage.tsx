@@ -202,3 +202,71 @@ export function ActivitiesPage() {
                           : overdue
                             ? 'text-[#9e2a2b] dark:text-[#f29696] font-medium'
                             : 'text-[#8c5a18] dark:text-[#e5b567]'
+                      }`}>
+                        Follow-up {act.completedFollowUp ? 'completed' : overdue ? 'overdue' : 'due'}: {formatShortDate(act.followUpDate)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {act.followUpDate && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFollowUp(act)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-[#d6cfc0] dark:border-[#2e4339] rounded-md text-[#183a2b] dark:text-[#9cd9ba] hover:bg-[#f7f5ef] dark:hover:bg-[#1f3229] cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        {act.completedFollowUp ? 'Reopen' : 'Done'}
+                      </button>
+                    )}
+                    <button type="button" title="Delete activity" onClick={() => setDeleting(act)} className="p-1.5 rounded-md text-[#9e2a2b] dark:text-[#f29696] hover:bg-[#fef2f2] dark:hover:bg-[#351c1c] cursor-pointer">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Log Activity">
+        <form onSubmit={handleCreate} className="space-y-4" noValidate>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelBaseClass}>Activity Type</label>
+              <select value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as ActivityType }))} className={inputBaseClass}>
+                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Related Record Type</label>
+              <select value={form.relatedType} onChange={(e) => setForm((f) => ({ ...f, relatedType: e.target.value as 'lead' | 'contact' | 'deal' | 'company', relatedId: '' }))} className={inputBaseClass}>
+                <option value="contact">Contact</option>
+                <option value="lead">Lead</option>
+                <option value="company">Company</option>
+                <option value="deal">Deal</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={labelBaseClass}>Select {form.relatedType} *</label>
+            <select value={form.relatedId} onChange={(e) => setForm((f) => ({ ...f, relatedId: e.target.value }))} className={inputBaseClass} required>
+              <option value="">Choose record...</option>
+              {relatedOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </div>
+          <div><label className={labelBaseClass}>Subject *</label><input type="text" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} placeholder="Quarterly renewal pricing call" className={inputBaseClass} required /></div>
+          <div><label className={labelBaseClass}>Summary / Notes</label><textarea rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className={inputBaseClass} /></div>
+          <div><label className={labelBaseClass}>Follow-Up Reminder Date (optional)</label><input type="date" value={form.followUpDate} onChange={(e) => setForm((f) => ({ ...f, followUpDate: e.target.value }))} className={inputBaseClass} /></div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : 'Log Activity'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Activity" message="Remove this communication record from the timeline?" busy={saving} />
+    </div>
+  );
+}
