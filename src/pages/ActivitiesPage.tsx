@@ -66,3 +66,71 @@ export function ActivitiesPage() {
   const relatedOptions = useMemo(() => {
     if (form.relatedType === 'lead') return leads.map((l) => ({ id: l.id, name: l.name }));
     if (form.relatedType === 'company') return companies.map((c) => ({ id: c.id, name: c.name }));
+    if (form.relatedType === 'deal') return deals.map((d) => ({ id: d.id, name: d.title }));
+    return contacts.map((c) => ({ id: c.id, name: c.name }));
+  }, [form.relatedType, leads, contacts, companies, deals]);
+
+  const filtered = activities.filter((a) => {
+    if (typeFilter !== 'All' && a.type !== typeFilter) return false;
+    if (onlyReminders && (!a.followUpDate || a.completedFollowUp)) return false;
+    return true;
+  });
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.subject.trim() || !form.relatedId) {
+      setFormError('Subject and related record are required.');
+      return;
+    }
+    const found = relatedOptions.find((o) => o.id === form.relatedId);
+    setSaving(true);
+    try {
+      const res = await apiRequest<{ item: Activity }>('/api/crm/activities', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...form,
+          relatedName: found?.name ?? '',
+          owner: user?.name ?? '',
+        }),
+      });
+      setActivities((prev) => [res.item, ...prev]);
+      notify('Activity logged.');
+      setFormOpen(false);
+      setForm({ type: 'Call', subject: '', description: '', relatedType: 'contact', relatedId: '', followUpDate: '' });
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not log activity.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleFollowUp = async (act: Activity) => {
+    try {
+      const res = await apiRequest<{ item: Activity }>(`/api/crm/activities/${act.id}/follow-up`, {
+        method: 'PATCH',
+        body: JSON.stringify({ completedFollowUp: !act.completedFollowUp }),
+      });
+      setActivities((prev) => prev.map((a) => (a.id === act.id ? res.item : a)));
+      notify(res.item.completedFollowUp ? 'Follow-up marked complete.' : 'Follow-up reopened.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Update failed.', 'error');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/activities/${deleting.id}`, { method: 'DELETE' });
+      setActivities((prev) => prev.filter((a) => a.id !== deleting.id));
+      notify('Activity deleted.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
