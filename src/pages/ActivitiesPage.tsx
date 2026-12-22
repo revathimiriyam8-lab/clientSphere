@@ -134,3 +134,71 @@ export function ActivitiesPage() {
   };
 
   return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Activities</h1>
+          <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">Communication timeline for calls, meetings, emails, and follow-up reminders.</p>
+        </div>
+        <button type="button" onClick={() => setFormOpen(true)} className={primaryButtonClass}>
+          <Plus className="w-4 h-4" /> Log Activity
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-[#ece7dc] dark:bg-[#192922] rounded-lg">
+          {(['All', ...TYPES] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTypeFilter(t)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                typeFilter === t ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef]' : 'text-[#5f6661] dark:text-[#9eb0a5]'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <label className="inline-flex items-center gap-2 text-xs text-[#3a403c] dark:text-[#c7d3cb] cursor-pointer">
+          <input type="checkbox" checked={onlyReminders} onChange={(e) => setOnlyReminders(e.target.checked)} className="accent-[#183a2b]" />
+          Open follow-up reminders only
+        </label>
+      </div>
+
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl overflow-hidden">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-[#5f6661]">Loading timeline...</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-12 text-center">
+            <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5]">No communication entries match your filters.</p>
+            <button type="button" onClick={() => setFormOpen(true)} className={`${primaryButtonClass} mt-4`}>Log First Activity</button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+            {filtered.map((act) => {
+              const overdue = isOverdue(act.followUpDate, act.completedFollowUp);
+              return (
+                <li key={act.id} className="p-5 hover:bg-[#fdfcf9] dark:hover:bg-[#182720] transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#5f6661] dark:text-[#9eb0a5]">
+                      <span className="font-medium text-[#1f4b38] dark:text-[#7ed3a8]">{act.type}</span>
+                      <span>·</span>
+                      <span className="capitalize">{act.relatedType}: {act.relatedName}</span>
+                      <span>·</span>
+                      <span>{act.owner}</span>
+                      <span>·</span>
+                      <span className="font-[var(--font-mono)] tabular-nums">{formatShortDate(act.occurredAt)}</span>
+                    </div>
+                    <h3 className="mt-1.5 text-sm font-semibold text-[#1c1f1d] dark:text-[#ecebe6]">{act.subject}</h3>
+                    {act.description && (
+                      <p className="mt-1 text-sm text-[#4a514c] dark:text-[#b8c7be] leading-relaxed">{act.description}</p>
+                    )}
+                    {act.followUpDate && (
+                      <p className={`mt-2 text-xs font-[var(--font-mono)] tabular-nums ${
+                        act.completedFollowUp
+                          ? 'text-[#1c5e3f] dark:text-[#6fd1a2]'
+                          : overdue
+                            ? 'text-[#9e2a2b] dark:text-[#f29696] font-medium'
+                            : 'text-[#8c5a18] dark:text-[#e5b567]'
