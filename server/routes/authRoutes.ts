@@ -112,3 +112,59 @@ authRouter.post('/demo', async (req, res) => {
   const token = await createSession(demoUser.id);
   setSessionCookie(req, res, token);
   res.json({ user: toPublicUser(demoUser), token });
+});
+
+authRouter.post('/logout', async (req: AuthenticatedRequest, res) => {
+  await resolveUserFromRequest(req);
+  await revokeSession(req.sessionToken);
+  clearSessionCookie(req, res);
+  res.json({ ok: true });
+});
+
+authRouter.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const parsed = profileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid profile data' });
+    return;
+  }
+  const userId = req.user!.id;
+  let updatedPublic = req.user!;
+  await mutateCollection<StoredUser[]>('users', [], (users) =>
+    users.map((u) => {
+      if (u.id !== userId) return u;
+      const next = {
+        ...u,
+        name: parsed.data.name,
+        title: parsed.data.title,
+        phone: parsed.data.phone,
+      };
+      updatedPublic = toPublicUser(next);
+      return next;
+    }),
+  );
+  res.json({ user: updatedPublic });
+});
+
+authRouter.put('/password', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const parsed = passwordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid password input' });
+    return;
+  }
+  const userId = req.user!.id;
+  const users = await readCollection<StoredUser[]>('users', []);
+  const existing = users.find((u) => u.id === userId);
+  if (!existing) {
+    res.status(404).json({ error: 'User account not found.' });
+    return;
+  }
+  if (!verifyPassword(parsed.data.currentPassword, existing.passwordHash, existing.passwordSalt)) {
+    res.status(400).json({ error: 'Current password is incorrect.' });
+    return;
+  }
+  const { hash, salt } = hashPassword(parsed.data.newPassword);
+  await mutateCollection<StoredUser[]>('users', [], (list) =>
+    list.map((u) => (u.id === userId ? { ...u, passwordHash: hash, passwordSalt: salt } : u)),
+  );
+  res.json({ ok: true });
+});
