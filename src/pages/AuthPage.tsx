@@ -53,3 +53,58 @@ export function AuthPage({ mode, onSwitchMode, onBackHome, onAuthenticated }: Au
       setBusy(false);
     }
   };
+
+  const handleDemo = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      await loginDemo();
+      onAuthenticated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open demo workspace.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f7f5ef] dark:bg-[#0e1713] flex flex-col">
+      <div className="max-w-7xl w-full mx-auto px-6 h-16 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="inline-flex items-center gap-2 text-sm text-[#3a403c] dark:text-[#b4c4ba] hover:text-[#122c20] dark:hover:text-[#f7f5ef] cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to ClientSphere
+        </button>
+        <span className="font-[var(--font-display)] text-lg text-[#122c20] dark:text-[#ecebe6]">
+          ClientSphere
+        </span>
+      </div>
+
+      <div className="flex-1 flex items-center justify-center px-6 py-10">
+        <div className="w-full max-w-md bg-white dark:bg-[#14211b] border border-[#ddd6c7] dark:border-[#2a3c33] rounded-xl p-8">
+          <h1 className="font-[var(--font-display)] text-3xl text-[#122c20] dark:text-[#ecebe6]">
+            {mode === 'login' ? 'Sign in to workspace' : 'Create your account'}
+          </h1>
+          <p className="mt-2 text-sm text-[#5f6661] dark:text-[#9eb0a5]">
+            {mode === 'login'
+              ? 'Access your leads, pipeline, contacts, and analytics.'
+              : 'Start organizing customers and deals in under a minute.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            {mode === 'register' && (
+              <>
+                <div>
+                  <label className={labelBaseClass} htmlFor="auth-name">Full Name</label>
+                  <input id="auth-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Elena Vance" className={inputBaseClass} autoComplete="name" />
+                </div>
+                <div>
+                  <label className={labelBaseClass} htmlFor="auth-title">Role / Title (optional)</label>
+                  <input id="auth-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sales Director" className={inputBaseClass} />
+                </div>
+              </>
+            )}
+
