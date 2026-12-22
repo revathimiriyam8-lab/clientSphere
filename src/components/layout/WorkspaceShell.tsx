@@ -138,3 +138,73 @@ export function WorkspaceShell({
           <button
             type="button"
             onClick={handleToggleTheme}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium text-[#cfe0d6] bg-[#1a3b2c] hover:bg-[#234d39] rounded-md transition-colors cursor-pointer"
+          >
+            {theme === 'ivory' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            {theme === 'ivory' ? 'Dark' : 'Ivory'}
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 text-xs font-medium text-[#cfe0d6] bg-[#1a3b2c] hover:bg-[#234d39] rounded-md transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f7f5ef] dark:bg-[#0e1713] text-[#1c1f1d] dark:text-[#ecebe6] flex">
+      <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen">
+        {renderSidebarContent()}
+      </aside>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-[#0c1f16]/60" onClick={() => setDrawerOpen(false)} />
+          <aside className="relative w-64 max-w-[82vw] h-full z-10">{renderSidebarContent()}</aside>
+        </div>
+      )}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 h-16 bg-[#fdfcf9]/95 dark:bg-[#111c17]/95 backdrop-blur-sm border-b border-[#e3ddd0] dark:border-[#24342c] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 rounded-lg text-[#1c1f1d] dark:text-[#ecebe6] hover:bg-[#ece7dc] dark:hover:bg-[#1d2e26] cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <span className="hidden sm:inline text-[#5f6661] dark:text-[#8ea196] truncate">
+                {settings?.companyName || 'ClientSphere'}
+              </span>
+              <span className="hidden sm:inline text-[#b5aea0] dark:text-[#45594e]">/</span>
+              <span className="font-semibold text-[#122c20] dark:text-[#ecebe6] truncate">
+                {VIEW_TITLES[activeView]}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSelectView('settings')}
+            className="flex items-center gap-2.5 text-sm text-[#3a403c] dark:text-[#c7d3cb] hover:text-[#122c20] dark:hover:text-[#f7f5ef] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span className="hidden md:inline truncate max-w-[160px]">{user?.name}</span>
+            <Avatar name={user?.name ?? 'User'} src={user?.avatarUrl} sizeClass="w-8 h-8 text-xs" />
+          </button>
+        </header>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
