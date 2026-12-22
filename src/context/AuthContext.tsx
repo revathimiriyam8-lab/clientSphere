@@ -50,3 +50,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    (async () => {
+      try {
+        const res = await apiRequest<{ user: UserPublic; token?: string }>('/api/auth/me');
+        if (!active) return;
+        if (res.token) setAuthToken(res.token);
+        setUser(res.user);
+        try {
+          const s = await apiRequest<{ settings: AppSettings }>('/api/crm/settings');
+          if (!active) return;
+          setSettings(s.settings);
+          applyTheme(s.settings.theme);
+        } catch {
+          // ignore
+        }
+      } catch {
+        if (active) {
+          setAuthToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [applyTheme]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await apiRequest<{ user: UserPublic; token?: string }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.token) setAuthToken(res.token);
+      setUser(res.user);
+      await refreshSettings();
+    },
+    [refreshSettings],
+  );
+
+  const register = useCallback(
+    async (payload: { name: string; email: string; password: string; title?: string; phone?: string }) => {
+      const res = await apiRequest<{ user: UserPublic; token?: string }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.token) setAuthToken(res.token);
+      setUser(res.user);
+      await refreshSettings();
+    },
