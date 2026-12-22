@@ -35,3 +35,40 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
         aria-live="polite"
       >
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-lg border shadow-lg text-sm transition-all ${
+              item.variant === 'error'
+                ? 'bg-[#fef2f2] dark:bg-[#2a1717] border-[#f5c2c2] dark:border-[#632c2c] text-[#7f1d1d] dark:text-[#fecaca]'
+                : 'bg-[#122c20] dark:bg-[#1d3a2c] border-[#1f4b38] dark:border-[#326149] text-[#f7f5ef]'
+            }`}
+          >
+            {item.variant === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <Check className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span className="flex-1 leading-snug">{item.message}</span>
+            <button
+              type="button"
+              onClick={() => remove(item.id)}
+              aria-label="Dismiss notification"
+              className="opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error('useToast must be used within ToastProvider');
+  }
+  return ctx;
+}
