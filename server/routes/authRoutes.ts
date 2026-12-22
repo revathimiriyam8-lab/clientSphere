@@ -55,3 +55,60 @@ authRouter.post('/register', async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid registration data' });
+    return;
+  }
+  const { name, email, password, title, phone } = parsed.data;
+  const users = await readCollection<StoredUser[]>('users', []);
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    res.status(409).json({ error: 'An account with this email already exists.' });
+    return;
+  }
+
+  const { hash, salt } = hashPassword(password);
+  const newUser: StoredUser = {
+    id: generateId('usr'),
+    name,
+    email,
+    role: 'Member',
+    title: title || 'Account Executive',
+    phone: phone || '',
+    createdAt: new Date().toISOString(),
+    passwordHash: hash,
+    passwordSalt: salt,
+  };
+
+  await mutateCollection<StoredUser[]>('users', [], (current) => [...current, newUser]);
+  const token = await createSession(newUser.id);
+  setSessionCookie(req, res, token);
+  res.status(201).json({ user: toPublicUser(newUser), token });
+});
+
+authRouter.post('/login', async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid credentials' });
+    return;
+  }
+  const { email, password } = parsed.data;
+  const users = await readCollection<StoredUser[]>('users', []);
+  const user = users.find((u) => u.email.toLowerCase() === email);
+  if (!user || !verifyPassword(password, user.passwordHash, user.passwordSalt)) {
+    res.status(401).json({ error: 'Invalid email or password.' });
+    return;
+  }
+
+  const token = await createSession(user.id);
+  setSessionCookie(req, res, token);
+  res.json({ user: toPublicUser(user), token });
+});
+
+authRouter.post('/demo', async (req, res) => {
+  const users = await readCollection<StoredUser[]>('users', []);
+  const demoUser = users.find((u) => u.id === DEMO_USER_ID) ?? users[0];
+  if (!demoUser) {
+    res.status(404).json({ error: 'Demo workspace account is unavailable.' });
+    return;
+  }
+  const token = await createSession(demoUser.id);
+  setSessionCookie(req, res, token);
+  res.json({ user: toPublicUser(demoUser), token });
