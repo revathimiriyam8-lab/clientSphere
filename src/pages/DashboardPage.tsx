@@ -205,3 +205,71 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">Recent Activities</h2>
+            <button type="button" onClick={() => onNavigate('activities')} className="text-xs font-medium text-[#183a2b] dark:text-[#7ed3a8] hover:underline cursor-pointer">View All</button>
+          </div>
+          {data.recentActivities.length === 0 ? (
+            <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5] py-6">No recent interactions recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+              {data.recentActivities.map((act) => (
+                <li key={act.id} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#5f6661] dark:text-[#9eb0a5]">
+                    <span className="font-medium text-[#286148] dark:text-[#7ed3a8]">{act.type} · {act.relatedName}</span>
+                    <span className="font-[var(--font-mono)] tabular-nums shrink-0">{formatRelativeDate(act.occurredAt)}</span>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-[#1c1f1d] dark:text-[#ecebe6] truncate">{act.subject}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="lg:col-span-4 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">Upcoming Follow-Ups</h2>
+            <button type="button" onClick={() => onNavigate('tasks')} className="text-xs font-medium text-[#183a2b] dark:text-[#7ed3a8] hover:underline cursor-pointer">Tasks</button>
+          </div>
+          {data.upcomingFollowUps.length === 0 && data.upcomingTasks.length === 0 ? (
+            <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5] py-6">You are caught up on follow-ups.</p>
+          ) : (
+            <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+              {data.upcomingTasks.slice(0, 3).map((tsk) => (
+                <li key={tsk.id} className="py-3 first:pt-0">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className={isOverdue(tsk.dueDate) ? 'text-[#9e2a2b] dark:text-[#f29696] font-medium' : 'text-[#5f6661] dark:text-[#9eb0a5]'}>
+                      Task · {isOverdue(tsk.dueDate) ? 'Overdue' : 'Due'}
+                    </span>
+                    <span className="font-[var(--font-mono)] tabular-nums text-[#5f6661] dark:text-[#9eb0a5]">{formatShortDate(tsk.dueDate)}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-[#1c1f1d] dark:text-[#ecebe6] truncate">{tsk.title}</p>
+                </li>
+              ))}
+              {data.upcomingFollowUps.slice(0, 2).map((fu) => (
+                <li key={fu.id} className="py-3 last:pb-0">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#5f6661] dark:text-[#9eb0a5]">
+                    <span>Follow-Up · {fu.relatedName}</span>
+                    <span className="font-[var(--font-mono)] tabular-nums">{formatShortDate(fu.followUpDate)}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-[#1c1f1d] dark:text-[#ecebe6] truncate">{fu.subject}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="lg:col-span-3 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Lead Funnel</h2>
+          <ul className="space-y-3">
+            {data.leadStatusBreakdown.map((item) => (
+              <li key={item.status} className="flex items-center justify-between text-sm">
+                <span className={statusColorClass(item.status)}>{item.status}</span>
+                <span className="font-[var(--font-mono)] tabular-nums text-[#1c1f1d] dark:text-[#ecebe6]">{item.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
