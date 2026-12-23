@@ -134,3 +134,71 @@ export function TasksPage() {
       setFormOpen(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Unable to save task.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleComplete = async (task: TaskItem) => {
+    const nextStatus: TaskStatus = task.status === 'Completed' ? 'Pending' : 'Completed';
+    try {
+      const res = await apiRequest<{ item: TaskItem }>(`/api/crm/tasks/${task.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? res.item : t)));
+      notify(nextStatus === 'Completed' ? 'Task completed.' : 'Task reopened.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update status.', 'error');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/tasks/${deleting.id}`, { method: 'DELETE' });
+      setTasks((prev) => prev.filter((t) => t.id !== deleting.id));
+      notify('Task deleted.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Delete failed.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Calendar math
+  const firstDay = new Date(calMonth.year, calMonth.month, 1).getDay();
+  const daysInMonth = new Date(calMonth.year, calMonth.month + 1, 0).getDate();
+  const monthLabel = new Date(calMonth.year, calMonth.month, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+  const cells: Array<number | null> = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Tasks</h1>
+          <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">
+            {tasks.filter((t) => t.status !== 'Completed').length} open tasks
+            {overdueCount > 0 && (
+              <>
+                {' · '}<span className="text-[#9e2a2b] dark:text-[#f29696] font-medium">{overdueCount} overdue</span>
+              </>
+            )}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-1 p-1 bg-[#ece7dc] dark:bg-[#192922] rounded-lg">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+                viewMode === 'list' ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef]' : 'text-[#5f6661] dark:text-[#9eb0a5]'
