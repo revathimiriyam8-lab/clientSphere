@@ -127,3 +127,68 @@ export function LeadsPage() {
       estimatedValue: lead.estimatedValue,
       notes: lead.notes,
     });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.name.trim() || !form.email.trim() || !form.company.trim()) {
+      setFormError('Name, email, and company are required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setFormError('Please provide a valid email address.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        const res = await apiRequest<{ item: Lead }>(`/api/crm/leads/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        setLeads((prev) => prev.map((l) => (l.id === editing.id ? res.item : l)));
+        notify('Lead updated.');
+      } else {
+        const res = await apiRequest<{ item: Lead }>('/api/crm/leads', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        setLeads((prev) => [res.item, ...prev]);
+        notify('Lead created.');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save lead.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/leads/${deleting.id}`, { method: 'DELETE' });
+      setLeads((prev) => prev.filter((l) => l.id !== deleting.id));
+      notify('Lead removed.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not delete lead.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConvert = async () => {
+    if (!converting) return;
+    setSaving(true);
+    try {
+      const res = await apiRequest<{ lead: Lead }>(`/api/crm/leads/${converting.id}/convert`, {
+        method: 'POST',
+        body: JSON.stringify({
+          createDeal: createDealOnConvert,
+          dealTitle: dealTitleOnConvert.trim() || undefined,
+        }),
