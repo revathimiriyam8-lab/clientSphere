@@ -129,3 +129,69 @@ export function LandingPage({
             </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#e3ddd0] bg-[#f7f5ef] px-6 py-4 flex flex-col gap-3 text-sm">
+            <a href="#capabilities" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#3a403c]">Capabilities</a>
+            <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#3a403c]">Workflow</a>
+            <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1.5 text-[#3a403c]">Contact</a>
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigateAuth('login');
+                }}
+                className="py-1.5 text-left font-medium text-[#122c20] cursor-pointer"
+              >
+                Sign In
+              </button>
+            )}
+          </div>
+        )}
+      </header>
+
+      <main id="top" className="flex-1">
+        <section className="max-w-7xl mx-auto px-6 pt-12 pb-14 lg:pt-16 lg:pb-20">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-5 flex flex-col justify-center">
+              <p className="text-xs font-medium text-[#286148] mb-4">
+                Client Relationship Management · Built for Revenue Teams
+              </p>
+              <h1
+                className="font-[var(--font-display)] text-[#122c20] leading-[1.08] tracking-tight"
+                style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.6rem)' }}
+              >
+                Every customer relationship in one quiet ledger.
+              </h1>
+              <p className="mt-5 text-base text-[#3a403c] leading-relaxed max-w-xl">
+                ClientSphere brings leads, contacts, company accounts, drag-and-drop pipelines,
+                communication timelines, and revenue analytics into one fast workspace backed by
+                portable local JSON storage.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={isAuthenticated ? onOpenWorkspace : () => onNavigateAuth('register')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#f7f5ef] bg-[#183a2b] hover:bg-[#122c20] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  {isAuthenticated ? 'Enter Workspace' : 'Create Free Workspace'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDemo}
+                  disabled={demoBusy}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#183a2b] bg-white border border-[#d6cfc0] hover:bg-[#ece7dc]/60 rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
+                >
+                  {demoBusy ? 'Opening Demo...' : 'Explore Live Demo'}
+                </button>
+              </div>
+              <p className="mt-4 text-xs text-[#5f6661]">
+                No credit card required · Full CSV &amp; JSON portability · Instant sample workspace
+              </p>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="relative h-72 sm:h-96 lg:h-full min-h-[340px] rounded-xl overflow-hidden border border-[#ddd6c7] bg-[#183a2b]">
