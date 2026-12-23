@@ -50,3 +50,55 @@ function ClientSphereApp() {
           setRoute('app');
         }}
       />
+    );
+  }
+
+  if (route === 'app' && user) {
+    return (
+      <WorkspaceShell
+        activeView={activeView}
+        onSelectView={setActiveView}
+        onGoLanding={() => setRoute('landing')}
+        onSignOut={async () => {
+          await logout();
+          setRoute('landing');
+          notify('Signed out safely.');
+        }}
+      >
+        {activeView === 'dashboard' && <DashboardPage onNavigate={setActiveView} />}
+        {activeView === 'leads' && <LeadsPage />}
+        {activeView === 'contacts' && <ContactsPage />}
+        {activeView === 'companies' && <CompaniesPage />}
+        {activeView === 'pipeline' && <PipelinePage />}
+        {activeView === 'activities' && <ActivitiesPage />}
+        {activeView === 'tasks' && <TasksPage />}
+        {activeView === 'reports' && <ReportsPage />}
+        {activeView === 'settings' && <SettingsPage />}
+      </WorkspaceShell>
+    );
+  }
+
+  return (
+    <LandingPage
+      isAuthenticated={Boolean(user)}
+      onNavigateAuth={(mode) => setRoute(mode)}
+      onOpenWorkspace={() => setRoute('app')}
+      onEnterDemo={async () => {
+        await loginDemo();
+        setActiveView('dashboard');
+        setRoute('app');
+        notify('Signed in to demo workspace.');
+      }}
+    />
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AuthProvider>
+        <ClientSphereApp />
+      </AuthProvider>
+    </ToastProvider>
+  );
+}
