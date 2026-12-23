@@ -63,3 +63,67 @@ export function LeadsPage() {
     try {
       const res = await apiRequest<{ items: Lead[] }>('/api/crm/leads');
       setLeads(res.items);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to load leads.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return leads
+      .filter((l) => {
+        if (statusFilter !== 'All' && l.status !== statusFilter) return false;
+        if (sourceFilter !== 'All' && l.source !== sourceFilter) return false;
+        if (!q) return true;
+        return (
+          l.name.toLowerCase().includes(q) ||
+          l.email.toLowerCase().includes(q) ||
+          l.company.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const dir = sortDir === 'asc' ? 1 : -1;
+        if (sortBy === 'name') return a.name.localeCompare(b.name) * dir;
+        if (sortBy === 'estimatedValue') return (a.estimatedValue - b.estimatedValue) * dir;
+        return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * dir;
+      });
+  }, [leads, search, statusFilter, sourceFilter, sortBy, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const toggleSort = (col: 'createdAt' | 'name' | 'estimatedValue') => {
+    if (sortBy === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortBy(col);
+      setSortDir(col === 'name' ? 'asc' : 'desc');
+    }
+  };
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEdit = (lead: Lead) => {
+    setEditing(lead);
+    setForm({
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      company: lead.company,
+      source: lead.source,
+      status: lead.status,
+      priority: lead.priority,
+      estimatedValue: lead.estimatedValue,
+      notes: lead.notes,
+    });
