@@ -163,3 +163,85 @@ export function ContactsPage() {
   const viewingHistory = viewing
     ? activities.filter((a) => a.relatedType === 'contact' && a.relatedId === viewing.id)
     : [];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Contacts</h1>
+          <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">{filtered.length} customer contacts across linked companies.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button type="button" onClick={() => downloadExport('contacts', 'csv').catch((e) => notify(e.message, 'error'))} className={secondaryButtonClass}>
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
+          <button type="button" onClick={openCreate} className={primaryButtonClass}>
+            <Plus className="w-4 h-4" /> New Contact
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-4 flex flex-col md:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#7a827d]" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, company, or tag..." className={`${inputBaseClass} pl-9`} />
+        </div>
+        <select aria-label="Filter by company" value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} className={`${inputBaseClass} md:w-56`}>
+          <option value="All">All Companies</option>
+          {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl overflow-hidden">
+        <div className="overflow-x-auto crm-scroll">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-[#fdfcf9] dark:bg-[#111c17] border-b border-[#e3ddd0] dark:border-[#24342c] text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">
+              <tr>
+                <th className="py-3 px-4">Contact</th>
+                <th className="py-3 px-4">Company &amp; Role</th>
+                <th className="py-3 px-4">Phone</th>
+                <th className="py-3 px-4">Tags</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ece7dc] dark:divide-[#203028]">
+              {loading ? (
+                <tr><td colSpan={5} className="py-10 text-center text-[#5f6661]">Loading contacts...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center">
+                    <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5]">No contacts found.</p>
+                    <button type="button" onClick={openCreate} className={`${primaryButtonClass} mt-4`}>Add First Contact</button>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((contact) => (
+                  <tr key={contact.id} className="hover:bg-[#f7f5ef]/70 dark:hover:bg-[#192a22] transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={contact.name} src={contact.avatarUrl} sizeClass="w-8 h-8 text-xs" />
+                        <div className="min-w-0">
+                          <p className="font-medium text-[#1c1f1d] dark:text-[#ecebe6] truncate">{contact.name}</p>
+                          <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] truncate">{contact.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-[#1c1f1d] dark:text-[#ecebe6]">{contact.companyName || '—'}</p>
+                      <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5]">{contact.jobTitle || 'Contact'}</p>
+                    </td>
+                    <td className="py-3 px-4 text-xs font-[var(--font-mono)] tabular-nums text-[#3a403c] dark:text-[#c7d3cb]">{contact.phone || '—'}</td>
+                    <td className="py-3 px-4 text-xs text-[#5f6661] dark:text-[#9eb0a5]">{contact.tags.length > 0 ? contact.tags.join(' · ') : '—'}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1">
+                        <button type="button" title="View profile" onClick={() => setViewing(contact)} className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Eye className="w-4 h-4" /></button>
+                        <button type="button" title="Edit contact" onClick={() => openEdit(contact)} className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                        <button type="button" title="Delete contact" onClick={() => setDeleting(contact)} className="p-1.5 rounded-md text-[#9e2a2b] dark:text-[#f29696] hover:bg-[#fef2f2] dark:hover:bg-[#351c1c] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
