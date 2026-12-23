@@ -338,3 +338,71 @@ export function TasksPage() {
                   >
                     {day}
                   </button>
+                  <div className="mt-1 space-y-1">
+                    {dayTasks.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => openEdit(t)}
+                        className={`w-full text-left text-[11px] px-1.5 py-0.5 rounded truncate cursor-pointer ${
+                          t.status === 'Completed'
+                            ? 'bg-[#ece7dc] dark:bg-[#1f3028] text-[#7a827d] line-through'
+                            : isOverdue(t.dueDate)
+                              ? 'bg-[#fef2f2] dark:bg-[#3a1f1f] text-[#9e2a2b] dark:text-[#fca5a5]'
+                              : 'bg-[#e5eee8] dark:bg-[#1d3a2c] text-[#122c20] dark:text-[#c7e6d6]'
+                        }`}
+                      >
+                        {t.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Task' : 'Create Task'}>
+        <form onSubmit={handleSave} className="space-y-4" noValidate>
+          <div><label className={labelBaseClass}>Task Title *</label><input type="text" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} className={inputBaseClass} required /></div>
+          <div><label className={labelBaseClass}>Description</label><textarea rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className={inputBaseClass} /></div>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div><label className={labelBaseClass}>Priority</label><select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value as PriorityLevel }))} className={inputBaseClass}>{PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+            <div><label className={labelBaseClass}>Status</label><select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as TaskStatus }))} className={inputBaseClass}>{STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
+            <div><label className={labelBaseClass}>Due Date *</label><input type="date" value={form.dueDate} onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))} className={inputBaseClass} required /></div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Assignee *</label><input type="text" value={form.assignee} onChange={(e) => setForm((f) => ({ ...f, assignee: e.target.value }))} className={inputBaseClass} required /></div>
+            <div>
+              <label className={labelBaseClass}>Related Contact (optional)</label>
+              <select
+                value={form.relatedId}
+                onChange={(e) => {
+                  const found = contacts.find((c) => c.id === e.target.value);
+                  setForm((f) => ({
+                    ...f,
+                    relatedType: found ? 'contact' : 'none',
+                    relatedId: found?.id ?? '',
+                    relatedName: found?.name ?? '',
+                  }));
+                }}
+                className={inputBaseClass}
+              >
+                <option value="">None</option>
+                {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          </div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : editing ? 'Save Task' : 'Create Task'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Task" message={`Delete task "${deleting?.title}"?`} busy={saving} />
+    </div>
+  );
+}
