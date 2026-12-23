@@ -170,3 +170,60 @@ export function ReportsPage() {
                   {data.leadBySource.map((entry, idx) => (
                     <Cell key={entry.source} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
+                </Pie>
+                <Tooltip formatter={(v) => formatCurrency(Number(v), currency)} contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Deal Stage Analysis</h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data.dealStageAnalysis}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="stage" tick={{ fill: tickColor, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCurrency(Number(v), currency, true)} />
+                <Tooltip formatter={(v) => formatCurrency(Number(v), currency)} contentStyle={tooltipStyle} />
+                <Line type="monotone" dataKey="value" name="Stage Value" stroke="#1f4b38" strokeWidth={2.5} dot={{ fill: '#1f4b38', r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Lead Source Table */}
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#ece7dc] dark:border-[#24342c]">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">Lead Source Breakdown</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-[#fdfcf9] dark:bg-[#111c17] border-b border-[#e3ddd0] dark:border-[#24342c] text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">
+              <tr>
+                <th className="py-3 px-6">Source</th>
+                <th className="py-3 px-6 text-right">Leads</th>
+                <th className="py-3 px-6 text-right">Converted</th>
+                <th className="py-3 px-6 text-right">Conversion Rate</th>
+                <th className="py-3 px-6 text-right">Estimated Value</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ece7dc] dark:divide-[#203028]">
+              {data.leadBySource.map((row) => (
+                <tr key={row.source}>
+                  <td className="py-3 px-6 font-medium text-[#1c1f1d] dark:text-[#ecebe6]">{row.source}</td>
+                  <td className="py-3 px-6 text-right font-[var(--font-mono)] tabular-nums">{row.count}</td>
+                  <td className="py-3 px-6 text-right font-[var(--font-mono)] tabular-nums">{row.converted}</td>
+                  <td className="py-3 px-6 text-right font-[var(--font-mono)] tabular-nums">{row.conversionRate}%</td>
+                  <td className="py-3 px-6 text-right font-[var(--font-mono)] tabular-nums">{formatCurrency(row.value, currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
