@@ -321,3 +321,67 @@ export function LeadsPage() {
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div><label className={labelBaseClass}>Email *</label><input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Phone</label><input type="text" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div><label className={labelBaseClass}>Source</label><select value={form.source} onChange={(e) => setForm((f) => ({ ...f, source: e.target.value as LeadSource }))} className={inputBaseClass}>{SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
+            <div><label className={labelBaseClass}>Status</label><select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as LeadStatus }))} className={inputBaseClass}>{STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
+            <div><label className={labelBaseClass}>Priority</label><select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value as PriorityLevel }))} className={inputBaseClass}>{PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+          </div>
+          <div>
+            <label className={labelBaseClass}>Estimated Value ({currency})</label>
+            <input type="number" min={0} value={form.estimatedValue} onChange={(e) => setForm((f) => ({ ...f, estimatedValue: Number(e.target.value) }))} className={`${inputBaseClass} font-[var(--font-mono)] tabular-nums`} />
+          </div>
+          <div>
+            <label className={labelBaseClass}>Notes</label>
+            <textarea rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} className={inputBaseClass} />
+          </div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Lead'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.name ?? 'Lead Details'}>
+        {viewing && (
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-2 gap-4 pb-4 border-b border-[#ece7dc] dark:border-[#24342c]">
+              <div><p className="text-xs text-[#5f6661]">Company</p><p className="mt-0.5 font-medium">{viewing.company}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Estimated Value</p><p className="mt-0.5 font-[var(--font-mono)] tabular-nums font-medium">{formatCurrency(viewing.estimatedValue, currency)}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Email</p><p className="mt-0.5">{viewing.email}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Phone</p><p className="mt-0.5">{viewing.phone || '—'}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Status / Priority</p><p className="mt-0.5"><span className={statusColorClass(viewing.status)}>{viewing.status}</span> · <span className={priorityColorClass(viewing.priority)}>{viewing.priority}</span></p></div>
+              <div><p className="text-xs text-[#5f6661]">Created</p><p className="mt-0.5 font-[var(--font-mono)] tabular-nums">{formatShortDate(viewing.createdAt)}</p></div>
+            </div>
+            <div>
+              <p className="text-xs text-[#5f6661] mb-1">Notes</p>
+              <p className="text-[#3a403c] dark:text-[#c7d3cb] leading-relaxed">{viewing.notes || 'No notes recorded.'}</p>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(converting)} onClose={() => setConverting(null)} title="Convert Lead to Customer" description={converting ? `Creates a linked Contact and Company record for ${converting.name}.` : ''} maxWidthClass="max-w-md">
+        {converting && (
+          <div className="space-y-4">
+            <label className="flex items-start gap-2.5 text-sm cursor-pointer">
+              <input type="checkbox" checked={createDealOnConvert} onChange={(e) => setCreateDealOnConvert(e.target.checked)} className="mt-1 accent-[#183a2b]" />
+              <span>Also open a pipeline deal worth <span className="font-[var(--font-mono)] tabular-nums font-medium">{formatCurrency(converting.estimatedValue, currency)}</span></span>
+            </label>
+            {createDealOnConvert && (
+              <div><label className={labelBaseClass}>Deal Title</label><input type="text" value={dealTitleOnConvert} onChange={(e) => setDealTitleOnConvert(e.target.value)} className={inputBaseClass} /></div>
+            )}
+            <div className="pt-2 flex justify-end gap-3">
+              <button type="button" onClick={() => setConverting(null)} className={secondaryButtonClass}>Cancel</button>
+              <button type="button" disabled={saving} onClick={handleConvert} className={primaryButtonClass}>{saving ? 'Converting...' : 'Convert Lead'}</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Lead" message={`Are you sure you want to delete "${deleting?.name}"? This action cannot be undone.`} busy={saving} />
+    </div>
+  );
+}
