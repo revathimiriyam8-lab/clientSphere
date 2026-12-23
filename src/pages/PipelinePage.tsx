@@ -185,3 +185,65 @@ export function PipelinePage() {
                 className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer ${
                   filterMode === mode
                     ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef] shadow-xs'
+                    : 'text-[#5f6661] dark:text-[#9eb0a5] hover:text-[#122c20]'
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => openCreate('Discovery')} className={primaryButtonClass}>
+            <Plus className="w-4 h-4" /> New Deal
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="h-96 rounded-xl bg-[#e9e4d9] dark:bg-[#192821] animate-pulse" />
+      ) : (
+        <div className="overflow-x-auto crm-scroll pb-4">
+          <div className="flex gap-4 min-w-max items-start">
+            {visibleStages.map((stage) => {
+              const stageDeals = deals.filter((d) => d.stage === stage);
+              const stageSum = stageDeals.reduce((sum, d) => sum + d.value, 0);
+              const isOver = dropStage === stage;
+
+              return (
+                <div
+                  key={stage}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDropStage(stage);
+                  }}
+                  onDragLeave={() => setDropStage((cur) => (cur === stage ? null : cur))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDropStage(null);
+                    const id = e.dataTransfer.getData('text/plain') || dragDealId;
+                    if (id) moveDealStage(id, stage);
+                    setDragDealId(null);
+                  }}
+                  className={`w-[272px] rounded-xl border transition-colors p-3 flex flex-col gap-3 min-h-[380px] ${
+                    isOver
+                      ? 'bg-[#e8f0eb] dark:bg-[#1c3228] border-[#1f4b38] dark:border-[#5da985]'
+                      : 'bg-[#fdfcf9] dark:bg-[#111c17] border-[#e3ddd0] dark:border-[#24342c]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <div>
+                      <h2 className={`text-sm ${statusColorClass(stage)}`}>
+                        {stage} <span className="text-[#7a827d] font-normal font-[var(--font-mono)]">({stageDeals.length})</span>
+                      </h2>
+                      <p className="text-xs font-[var(--font-mono)] tabular-nums text-[#5f6661] dark:text-[#9eb0a5] mt-0.5">
+                        {formatCurrency(stageSum, currency)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      title={`Add deal to ${stage}`}
+                      onClick={() => openCreate(stage)}
+                      className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#1e3028] cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
