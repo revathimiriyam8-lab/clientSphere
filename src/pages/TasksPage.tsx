@@ -202,3 +202,71 @@ export function TasksPage() {
               onClick={() => setViewMode('list')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
                 viewMode === 'list' ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef]' : 'text-[#5f6661] dark:text-[#9eb0a5]'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" /> List
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+                viewMode === 'calendar' ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef]' : 'text-[#5f6661] dark:text-[#9eb0a5]'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5" /> Calendar
+            </button>
+          </div>
+          <button type="button" onClick={() => openCreate()} className={primaryButtonClass}>
+            <Plus className="w-4 h-4" /> New Task
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'list' ? (
+        <>
+          <div className="flex items-center gap-1 p-1 bg-[#ece7dc] dark:bg-[#192922] rounded-lg w-fit">
+            {(['All', ...STATUSES] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+                  statusFilter === s ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef]' : 'text-[#5f6661] dark:text-[#9eb0a5]'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl overflow-hidden">
+            {loading ? (
+              <div className="p-8 text-center text-sm text-[#5f6661]">Loading tasks...</div>
+            ) : filtered.length === 0 ? (
+              <div className="p-12 text-center">
+                <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5]">No tasks in this view.</p>
+                <button type="button" onClick={() => openCreate()} className={`${primaryButtonClass} mt-4`}>Create First Task</button>
+              </div>
+            ) : (
+              <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+                {filtered.map((task) => {
+                  const done = task.status === 'Completed';
+                  const overdue = isOverdue(task.dueDate, done);
+                  return (
+                    <li key={task.id} className="p-4 sm:px-5 flex items-start justify-between gap-4 hover:bg-[#fdfcf9] dark:hover:bg-[#182720]">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleComplete(task)}
+                          aria-label={done ? 'Mark incomplete' : 'Mark complete'}
+                          className="mt-0.5 text-[#1f4b38] dark:text-[#7ed3a8] shrink-0 cursor-pointer"
+                        >
+                          {done ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5 opacity-55 hover:opacity-100" />}
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          <p className={`text-sm font-medium ${done ? 'line-through text-[#7a827d]' : 'text-[#1c1f1d] dark:text-[#ecebe6]'}`}>
+                            {task.title}
+                          </p>
+                          {task.description && (
+                            <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mt-0.5">{task.description}</p>
+                          )}
