@@ -391,3 +391,68 @@ export function LandingPage({
                         type="text"
                         value={contactForm.name}
                         onChange={(e) => setContactForm((f) => ({ ...f, name: e.target.value }))}
+                        placeholder="Jordan Alvarez"
+                        className="w-full px-3 py-2 text-sm bg-[#fdfcf9] border border-[#d6cfc0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1f4b38]/25 focus:border-[#1f4b38]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#3a403c] mb-1.5">Work Email *</label>
+                      <input
+                        type="email"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm((f) => ({ ...f, email: e.target.value }))}
+                        placeholder="jordan@company.com"
+                        className="w-full px-3 py-2 text-sm bg-[#fdfcf9] border border-[#d6cfc0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1f4b38]/25 focus:border-[#1f4b38]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#3a403c] mb-1.5">Company Name</label>
+                    <input
+                      type="text"
+                      value={contactForm.company}
+                      onChange={(e) => setContactForm((f) => ({ ...f, company: e.target.value }))}
+                      placeholder="Northwood Energy"
+                      className="w-full px-3 py-2 text-sm bg-[#fdfcf9] border border-[#d6cfc0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1f4b38]/25 focus:border-[#1f4b38]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#3a403c] mb-1.5">How can we help?</label>
+                    <textarea
+                      rows={3}
+                      value={contactForm.message}
+                      onChange={(e) => setContactForm((f) => ({ ...f, message: e.target.value }))}
+                      placeholder="Tell us about your team size and current CRM workflow..."
+                      className="w-full px-3 py-2 text-sm bg-[#fdfcf9] border border-[#d6cfc0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1f4b38]/25 focus:border-[#1f4b38]"
+                    />
+                  </div>
+                  {contactError && <p className="text-sm text-[#9e2a2b]">{contactError}</p>}
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 text-sm font-medium text-[#f7f5ef] bg-[#183a2b] hover:bg-[#122c20] rounded-lg transition-colors cursor-pointer"
+                  >
+                    Submit Inquiry
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-[#e3ddd0] bg-[#fdfcf9]">
+        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#5f6661]">
+          <span className="font-[var(--font-display)] text-base text-[#122c20]">ClientSphere</span>
+          <div className="flex items-center gap-6">
+            <a href="#capabilities" className="hover:text-[#122c20]">Capabilities</a>
+            <a href="#workflow" className="hover:text-[#122c20]">Workflow</a>
+            <button type="button" onClick={() => onNavigateAuth('login')} className="hover:text-[#122c20] cursor-pointer">
+              Sign In
+            </button>
+          </div>
+          <p className="text-xs">© {new Date().getFullYear()} ClientSphere. All rights reserved.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
