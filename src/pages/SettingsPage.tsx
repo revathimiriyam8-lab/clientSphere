@@ -136,3 +136,72 @@ export function SettingsPage() {
       e.target.value = '';
     }
   };
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Settings &amp; Profile</h1>
+        <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">Manage your profile, workspace details, appearance, and local CSV/JSON data portability.</p>
+      </div>
+
+      {/* User Profile */}
+      <section className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+        <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">User Profile</h2>
+        <form onSubmit={handleSaveProfile} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Full Name</label><input type="text" value={profileForm.name} onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))} className={inputBaseClass} /></div>
+            <div><label className={labelBaseClass}>Email (read-only)</label><input type="email" value={user?.email ?? ''} disabled className={`${inputBaseClass} opacity-65`} /></div>
+            <div><label className={labelBaseClass}>Job Title</label><input type="text" value={profileForm.title} onChange={(e) => setProfileForm((f) => ({ ...f, title: e.target.value }))} className={inputBaseClass} /></div>
+            <div><label className={labelBaseClass}>Phone</label><input type="text" value={profileForm.phone} onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>Save Profile</button>
+        </form>
+      </section>
+
+      {/* Workspace Settings & Theme */}
+      <section className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+        <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Company &amp; Appearance</h2>
+        <form onSubmit={handleSaveSettings} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Organization Name</label><input type="text" value={appForm.companyName} onChange={(e) => setAppForm((f) => ({ ...f, companyName: e.target.value }))} className={inputBaseClass} /></div>
+            <div><label className={labelBaseClass}>Domain</label><input type="text" value={appForm.companyDomain} onChange={(e) => setAppForm((f) => ({ ...f, companyDomain: e.target.value }))} className={inputBaseClass} /></div>
+            <div className="sm:col-span-2"><label className={labelBaseClass}>Business Address</label><input type="text" value={appForm.companyAddress} onChange={(e) => setAppForm((f) => ({ ...f, companyAddress: e.target.value }))} className={inputBaseClass} /></div>
+            <div>
+              <label className={labelBaseClass}>Currency</label>
+              <select value={appForm.currency} onChange={(e) => setAppForm((f) => ({ ...f, currency: e.target.value }))} className={inputBaseClass}>
+                {['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR'].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Default Lead Source</label>
+              <select value={appForm.defaultLeadSource} onChange={(e) => setAppForm((f) => ({ ...f, defaultLeadSource: e.target.value as LeadSource }))} className={inputBaseClass}>
+                {['Website', 'Referral', 'Cold Outreach', 'LinkedIn', 'Conference', 'Partner'].map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Theme Preference</label>
+              <select
+                value={appForm.theme}
+                onChange={(e) => {
+                  const next = e.target.value as ThemePreference;
+                  setAppForm((f) => ({ ...f, theme: next }));
+                  applyTheme(next);
+                }}
+                className={inputBaseClass}
+              >
+                <option value="ivory">Warm Ivory (Light)</option>
+                <option value="forest-dark">Forest Slate (Dark)</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Follow-Up Reminder Lead Days</label>
+              <input type="number" min={1} max={30} value={appForm.followUpReminderDays} onChange={(e) => setAppForm((f) => ({ ...f, followUpReminderDays: Number(e.target.value) }))} className={`${inputBaseClass} font-[var(--font-mono)] tabular-nums`} />
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" checked={appForm.weeklyDigestEmail} onChange={(e) => setAppForm((f) => ({ ...f, weeklyDigestEmail: e.target.checked }))} className="accent-[#183a2b]" />
+            <span>Enable weekly pipeline summary preference</span>
+          </label>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>Save Workspace Preferences</button>
+        </form>
+      </section>
