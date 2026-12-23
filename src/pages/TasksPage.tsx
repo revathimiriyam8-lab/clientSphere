@@ -66,3 +66,71 @@ export function TasksPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const filtered = useMemo(
+    () => tasks.filter((t) => statusFilter === 'All' || t.status === statusFilter),
+    [tasks, statusFilter],
+  );
+
+  const overdueCount = tasks.filter((t) => t.status !== 'Completed' && isOverdue(t.dueDate)).length;
+
+  const openCreate = (presetDate?: string) => {
+    setEditing(null);
+    setForm({
+      ...EMPTY_FORM,
+      assignee: user?.name ?? '',
+      dueDate: presetDate || new Date().toISOString().slice(0, 10),
+    });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEdit = (task: TaskItem) => {
+    setEditing(task);
+    setForm({
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      status: task.status,
+      dueDate: task.dueDate,
+      assignee: task.assignee,
+      relatedType: task.relatedType ?? 'none',
+      relatedId: task.relatedId ?? '',
+      relatedName: task.relatedName ?? '',
+    });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.title.trim() || !form.assignee.trim() || !form.dueDate) {
+      setFormError('Title, assignee, and due date are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        const res = await apiRequest<{ item: TaskItem }>(`/api/crm/tasks/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        setTasks((prev) => prev.map((t) => (t.id === editing.id ? res.item : t)));
+        notify('Task updated.');
+      } else {
+        const res = await apiRequest<{ item: TaskItem }>('/api/crm/tasks', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        setTasks((prev) => [res.item, ...prev]);
+        notify('Task created.');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save task.');
