@@ -113,3 +113,60 @@ export function ReportsPage() {
         </div>
         <div className="p-5 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl">
           <p className="text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">Average Deal Size</p>
+          <p className="mt-2 font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20] dark:text-[#ecebe6]">{formatCurrency(data.summary.averageDealSize, currency)}</p>
+        </div>
+        <div className="p-5 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl">
+          <p className="text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">Deal Win Rate</p>
+          <p className="mt-2 font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20] dark:text-[#ecebe6]">{data.summary.winRate}%</p>
+        </div>
+        <div className="p-5 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl">
+          <p className="text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">Lead Conversion</p>
+          <p className="mt-2 font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20] dark:text-[#ecebe6]">{data.summary.leadConversionRate}%</p>
+        </div>
+      </div>
+
+      {/* Charts Grid */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Sales Performance vs. Target</h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.salesPerformance}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="month" tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCurrency(Number(v), currency, true)} />
+                <Tooltip formatter={(v) => formatCurrency(Number(v), currency)} contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="revenue" name="Won Revenue" fill="#183a2b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="target" name="Target" fill="#c9c2b2" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Customer &amp; Account Growth</h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.customerGrowth}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="month" tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Area type="monotone" dataKey="contacts" name="Contacts" stroke="#183a2b" fill="#183a2b" fillOpacity={0.14} strokeWidth={2} />
+                <Area type="monotone" dataKey="companies" name="Companies" stroke="#9a6b2f" fill="#9a6b2f" fillOpacity={0.12} strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Lead Value by Source</h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={data.leadBySource} dataKey="value" nameKey="source" cx="50%" cy="50%" innerRadius={52} outerRadius={86} paddingAngle={2}>
+                  {data.leadBySource.map((entry, idx) => (
+                    <Cell key={entry.source} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                  ))}
