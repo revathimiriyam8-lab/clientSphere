@@ -195,3 +195,68 @@ export function LandingPage({
 
             <div className="lg:col-span-7">
               <div className="relative h-72 sm:h-96 lg:h-full min-h-[340px] rounded-xl overflow-hidden border border-[#ddd6c7] bg-[#183a2b]">
+                {!heroImgFailed ? (
+                  <img
+                    src="/src/assets/images/hero_crm_studio_1797833736334.jpg"
+                    alt="Minimalist executive workspace with forest green seating and oak table"
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-end p-8 bg-gradient-to-br from-[#183a2b] via-[#122c20] to-[#0c1f16]">
+                    <p className="text-[#f7f5ef] font-[var(--font-display)] text-2xl max-w-md">
+                      Structured pipeline governance for modern sales teams.
+                    </p>
+                  </div>
+                )}
+                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0c1f16]/75 via-[#0c1f16]/25 to-transparent flex items-end p-6">
+                  <p className="text-xs text-[#f7f5ef]/90">
+                    Harborline Logistics · Northwood Energy · Verbena Botanicals — managed in ClientSphere
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-14 pt-8 border-t border-[#e0d9ca] grid grid-cols-2 lg:grid-cols-4 gap-8">
+            <div>
+              <p className="font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20]">9 Modules</p>
+              <p className="mt-1 text-sm text-[#5f6661]">Unified under one clean sidebar</p>
+            </div>
+            <div>
+              <p className="font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20]">1-Click</p>
+              <p className="mt-1 text-sm text-[#5f6661]">Lead to contact, company &amp; deal conversion</p>
+            </div>
+            <div>
+              <p className="font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20]">6 Stages</p>
+              <p className="mt-1 text-sm text-[#5f6661]">Drag-and-drop Kanban sales pipeline</p>
+            </div>
+            <div>
+              <p className="font-[var(--font-mono)] tabular-nums text-2xl font-medium text-[#122c20]">CSV &amp; JSON</p>
+              <p className="mt-1 text-sm text-[#5f6661]">Atomic file persistence &amp; exports</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="capabilities" className="bg-white border-y border-[#e3ddd0] py-20">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium text-[#286148] mb-2">Core Platform</p>
+              <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl text-[#122c20] tracking-tight">
+                Structured tools for every stage of the customer lifecycle.
+              </h2>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.number}
+                  className={`${cap.span} p-7 rounded-xl border border-[#e3ddd0] bg-[#fdfcf9] flex flex-col justify-between min-h-[200px]`}
+                >
+                  <div>
+                    <span className="font-[var(--font-mono)] text-xs text-[#286148]">{cap.number}.</span>
+                    <h3 className="mt-3 text-xl font-semibold text-[#122c20]">{cap.title}</h3>
+                    <p className="mt-3 text-sm text-[#4a514c] leading-relaxed max-w-xl">{cap.body}</p>
+                  </div>
+                </div>
