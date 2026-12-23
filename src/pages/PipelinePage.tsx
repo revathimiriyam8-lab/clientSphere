@@ -61,3 +61,65 @@ export function PipelinePage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const visibleStages = STAGES.filter((s) => {
+    if (filterMode === 'active') return s !== 'Won' && s !== 'Lost';
+    if (filterMode === 'won') return s === 'Won';
+    if (filterMode === 'lost') return s === 'Lost';
+    return true;
+  });
+
+  const moveDealStage = async (dealId: string, nextStage: DealStage) => {
+    const deal = deals.find((d) => d.id === dealId);
+    if (!deal || deal.stage === nextStage) return;
+    try {
+      const res = await apiRequest<{ item: Deal }>(`/api/crm/deals/${dealId}/stage`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stage: nextStage }),
+      });
+      setDeals((prev) => prev.map((d) => (d.id === dealId ? res.item : d)));
+      notify(`Moved "${deal.title}" to ${nextStage}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to move deal.', 'error');
+    }
+  };
+
+  const openCreate = (stage: DealStage = 'Discovery') => {
+    setEditing(null);
+    setForm({ ...EMPTY_FORM, stage, owner: user?.name ?? '' });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEdit = (deal: Deal) => {
+    setEditing(deal);
+    setForm({
+      title: deal.title,
+      companyId: deal.companyId,
+      companyName: deal.companyName,
+      contactId: deal.contactId,
+      contactName: deal.contactName,
+      stage: deal.stage,
+      value: deal.value,
+      probability: deal.probability,
+      expectedCloseDate: deal.expectedCloseDate,
+      owner: deal.owner,
+      notes: deal.notes,
+    });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.title.trim()) {
+      setFormError('Deal title is required.');
+      return;
+    }
+    setSaving(true);
+    try {
