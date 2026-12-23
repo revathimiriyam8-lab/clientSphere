@@ -205,3 +205,72 @@ export function SettingsPage() {
           <button type="submit" disabled={saving} className={primaryButtonClass}>Save Workspace Preferences</button>
         </form>
       </section>
+
+      {/* Password Update */}
+      <section className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+        <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-4">Change Password</h2>
+        <form onSubmit={handleChangePassword} className="grid sm:grid-cols-3 gap-4">
+          <div><label className={labelBaseClass}>Current Password</label><input type="password" value={passwordForm.currentPassword} onChange={(e) => setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))} className={inputBaseClass} /></div>
+          <div><label className={labelBaseClass}>New Password</label><input type="password" value={passwordForm.newPassword} onChange={(e) => setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))} className={inputBaseClass} /></div>
+          <div><label className={labelBaseClass}>Confirm New</label><input type="password" value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))} className={inputBaseClass} /></div>
+          <div className="sm:col-span-3">
+            <button type="submit" disabled={saving} className={secondaryButtonClass}>Update Password</button>
+          </div>
+        </form>
+      </section>
+
+      {/* Data Import & Export */}
+      <section className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6 space-y-5">
+        <div>
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">Data Import &amp; Export</h2>
+          <p className="mt-1 text-xs text-[#5f6661] dark:text-[#9eb0a5]">All records persist safely as structured JSON files on the server under <code className="font-[var(--font-mono)]">data/</code>.</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(['leads', 'contacts', 'companies', 'deals', 'activities', 'tasks'] as const).map((entity) => (
+            <button
+              key={entity}
+              type="button"
+              onClick={() => downloadExport(entity, 'csv').catch((e) => notify(e.message, 'error'))}
+              className={secondaryButtonClass}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="capitalize">{entity} CSV</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => downloadExport('full-backup', 'json').catch((e) => notify(e.message, 'error'))}
+            className={primaryButtonClass}
+          >
+            <Download className="w-3.5 h-3.5" />
+            Full JSON Backup
+          </button>
+        </div>
+
+        <div className="pt-5 border-t border-[#ece7dc] dark:border-[#24342c] flex flex-col sm:flex-row sm:items-end gap-3">
+          <div>
+            <label className={labelBaseClass}>Import Into</label>
+            <select value={importEntity} onChange={(e) => setImportEntity(e.target.value as 'leads' | 'contacts' | 'companies')} className={`${inputBaseClass} sm:w-44`}>
+              <option value="leads">Leads</option>
+              <option value="contacts">Contacts</option>
+              <option value="companies">Companies</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelBaseClass}>Format</label>
+            <select value={importFormat} onChange={(e) => setImportFormat(e.target.value as 'csv' | 'json')} className={`${inputBaseClass} sm:w-32`}>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+          <label className={`${secondaryButtonClass} relative overflow-hidden`}>
+            <Upload className="w-4 h-4" />
+            {importBusy ? 'Importing...' : 'Choose File'}
+            <input type="file" accept=".csv,.json,text/csv,application/json" onChange={handleFileImport} disabled={importBusy} className="sr-only" />
+          </label>
+        </div>
+      </section>
+    </div>
+  );
+}
