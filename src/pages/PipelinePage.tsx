@@ -309,3 +309,65 @@ export function PipelinePage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Deal' : 'Create Deal'}>
+        <form onSubmit={handleSave} className="space-y-4" noValidate>
+          <div><label className={labelBaseClass}>Deal Title *</label><input type="text" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} className={inputBaseClass} required /></div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelBaseClass}>Company</label>
+              <select value={form.companyId} onChange={(e) => {
+                const c = companies.find((item) => item.id === e.target.value);
+                setForm((f) => ({ ...f, companyId: e.target.value, companyName: c?.name ?? '' }));
+              }} className={inputBaseClass}>
+                <option value="">Select company...</option>
+                {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Primary Contact</label>
+              <select value={form.contactId} onChange={(e) => {
+                const c = contacts.find((item) => item.id === e.target.value);
+                setForm((f) => ({ ...f, contactId: e.target.value, contactName: c?.name ?? '' }));
+              }} className={inputBaseClass}>
+                <option value="">Select contact...</option>
+                {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className={labelBaseClass}>Stage</label>
+              <select value={form.stage} onChange={(e) => setForm((f) => ({ ...f, stage: e.target.value as DealStage }))} className={inputBaseClass}>
+                {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelBaseClass}>Value ({currency})</label>
+              <input type="number" min={0} value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: Number(e.target.value) }))} className={`${inputBaseClass} font-[var(--font-mono)] tabular-nums`} />
+            </div>
+            <div>
+              <label className={labelBaseClass}>Probability (%)</label>
+              <input type="number" min={0} max={100} value={form.probability} onChange={(e) => setForm((f) => ({ ...f, probability: Number(e.target.value) }))} className={`${inputBaseClass} font-[var(--font-mono)] tabular-nums`} />
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Expected Close Date *</label><input type="date" value={form.expectedCloseDate} onChange={(e) => setForm((f) => ({ ...f, expectedCloseDate: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Deal Owner</label><input type="text" value={form.owner} onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <div><label className={labelBaseClass}>Notes</label><textarea rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} className={inputBaseClass} /></div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : editing ? 'Save Deal' : 'Create Deal'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Deal" message={`Remove "${deleting?.title}" from the pipeline?`} busy={saving} />
+    </div>
+  );
+}
