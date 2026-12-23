@@ -123,3 +123,65 @@ export function PipelinePage() {
     }
     setSaving(true);
     try {
+      if (editing) {
+        const res = await apiRequest<{ item: Deal }>(`/api/crm/deals/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        setDeals((prev) => prev.map((d) => (d.id === editing.id ? res.item : d)));
+        notify('Deal updated.');
+      } else {
+        const res = await apiRequest<{ item: Deal }>('/api/crm/deals', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        setDeals((prev) => [res.item, ...prev]);
+        notify('Deal created.');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not save deal.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/deals/${deleting.id}`, { method: 'DELETE' });
+      setDeals((prev) => prev.filter((d) => d.id !== deleting.id));
+      notify('Deal deleted.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to delete deal.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const activeValue = deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost').reduce((s, d) => s + d.value, 0);
+  const wonValue = deals.filter((d) => d.stage === 'Won').reduce((s, d) => s + d.value, 0);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Sales Pipeline</h1>
+          <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">
+            Open: <span className="font-[var(--font-mono)] tabular-nums text-[#122c20] dark:text-[#ecebe6]">{formatCurrency(activeValue, currency)}</span>
+            {' · '}Won: <span className="font-[var(--font-mono)] tabular-nums text-[#1c5e3f] dark:text-[#6fd1a2]">{formatCurrency(wonValue, currency)}</span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 p-1 bg-[#ece7dc] dark:bg-[#192922] rounded-lg">
+            {(['all', 'active', 'won', 'lost'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setFilterMode(mode)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer ${
+                  filterMode === mode
+                    ? 'bg-white dark:bg-[#243d32] text-[#122c20] dark:text-[#f7f5ef] shadow-xs'
