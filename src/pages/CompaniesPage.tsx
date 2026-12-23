@@ -66,3 +66,70 @@ export function CompaniesPage() {
         c.location.toLowerCase().includes(q)
       );
     });
+  }, [companies, search]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const openEdit = (company: Company) => {
+    setEditing(company);
+    setForm({
+      name: company.name,
+      industry: company.industry,
+      size: company.size,
+      location: company.location,
+      website: company.website,
+      primaryContact: company.primaryContact,
+      annualRevenue: company.annualRevenue,
+      notes: company.notes,
+    });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.name.trim() || !form.industry.trim()) {
+      setFormError('Company name and industry are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      if (editing) {
+        const res = await apiRequest<{ item: Company }>(`/api/crm/companies/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(form),
+        });
+        setCompanies((prev) => prev.map((c) => (c.id === editing.id ? res.item : c)));
+        notify('Company updated.');
+      } else {
+        const res = await apiRequest<{ item: Company }>('/api/crm/companies', {
+          method: 'POST',
+          body: JSON.stringify(form),
+        });
+        setCompanies((prev) => [res.item, ...prev]);
+        notify('Company added.');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save company.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/companies/${deleting.id}`, { method: 'DELETE' });
+      setCompanies((prev) => prev.filter((c) => c.id !== deleting.id));
+      notify('Company deleted.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not delete company.', 'error');
