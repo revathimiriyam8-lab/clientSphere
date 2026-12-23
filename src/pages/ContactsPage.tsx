@@ -245,3 +245,85 @@ export function ContactsPage() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Contact' : 'Create Contact'}>
+        <form onSubmit={handleSave} className="space-y-4" noValidate>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Full Name *</label><input type="text" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Job Title</label><input type="text" value={form.jobTitle} onChange={(e) => setForm((f) => ({ ...f, jobTitle: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Email *</label><input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Phone</label><input type="text" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelBaseClass}>Linked Company</label>
+              <select
+                value={form.companyId}
+                onChange={(e) => {
+                  const found = companies.find((c) => c.id === e.target.value);
+                  setForm((f) => ({ ...f, companyId: e.target.value, companyName: found?.name ?? f.companyName }));
+                }}
+                className={inputBaseClass}
+              >
+                <option value="">Select company...</option>
+                {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div><label className={labelBaseClass}>Tags (comma-separated)</label><input type="text" value={form.tagsText} onChange={(e) => setForm((f) => ({ ...f, tagsText: e.target.value }))} placeholder="Executive Sponsor, Renewal" className={inputBaseClass} /></div>
+          </div>
+          <div><label className={labelBaseClass}>Address</label><input type="text" value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} className={inputBaseClass} /></div>
+          <div><label className={labelBaseClass}>Notes</label><textarea rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} className={inputBaseClass} /></div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Contact'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.name ?? 'Contact Profile'} maxWidthClass="max-w-2xl">
+        {viewing && (
+          <div className="space-y-6 text-sm">
+            <div className="flex items-center gap-4 pb-5 border-b border-[#ece7dc] dark:border-[#24342c]">
+              <Avatar name={viewing.name} src={viewing.avatarUrl} sizeClass="w-14 h-14 text-base" />
+              <div>
+                <p className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">{viewing.name}</p>
+                <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5]">{viewing.jobTitle} · {viewing.companyName || 'Independent'}</p>
+                <p className="mt-1 text-xs text-[#3a403c] dark:text-[#c7d3cb]">{viewing.email} {viewing.phone ? `· ${viewing.phone}` : ''}</p>
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><p className="text-xs text-[#5f6661]">Address</p><p className="mt-0.5">{viewing.address || '—'}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Tags</p><p className="mt-0.5">{viewing.tags.length > 0 ? viewing.tags.join(' · ') : '—'}</p></div>
+            </div>
+            <div><p className="text-xs text-[#5f6661] mb-1">Notes</p><p className="text-[#3a403c] dark:text-[#c7d3cb]">{viewing.notes || 'No notes yet.'}</p></div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#122c20] dark:text-[#ecebe6] mb-3">Interaction History</h3>
+              {viewingHistory.length === 0 ? (
+                <p className="text-xs text-[#5f6661]">No logged calls, meetings, or emails linked to this contact yet.</p>
+              ) : (
+                <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+                  {viewingHistory.map((act) => (
+                    <li key={act.id} className="py-2.5">
+                      <div className="flex justify-between text-xs text-[#5f6661]">
+                        <span className="font-medium text-[#286148] dark:text-[#7ed3a8]">{act.type}</span>
+                        <span className="font-[var(--font-mono)] tabular-nums">{formatShortDate(act.occurredAt)}</span>
+                      </div>
+                      <p className="mt-0.5 font-medium text-[#1c1f1d] dark:text-[#ecebe6]">{act.subject}</p>
+                      <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mt-0.5">{act.description}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Contact" message={`Remove "${deleting?.name}" from your contacts directory?`} busy={saving} />
+    </div>
+  );
+}
