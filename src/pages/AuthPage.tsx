@@ -108,3 +108,57 @@ export function AuthPage({ mode, onSwitchMode, onBackHome, onAuthenticated }: Au
               </>
             )}
 
+            <div>
+              <label className={labelBaseClass} htmlFor="auth-email">Work Email</label>
+              <input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className={inputBaseClass} autoComplete="email" />
+            </div>
+
+            <div>
+              <label className={labelBaseClass} htmlFor="auth-password">Password</label>
+              <input id="auth-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter your password'} className={inputBaseClass} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+            </div>
+
+            {error && (
+              <p role="alert" className="text-sm text-[#9e2a2b] dark:text-[#f29696] bg-[#fef2f2] dark:bg-[#2c1919] border border-[#f5c2c2] dark:border-[#5f2a2a] rounded-lg px-3 py-2">
+                {error}
+              </p>
+            )}
+
+            <button type="submit" disabled={busy} className={`${primaryButtonClass} w-full py-2.5`}>
+              {busy ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Workspace Account'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+
+          <div className="mt-5 pt-5 border-t border-[#ece7dc] dark:border-[#24342c] space-y-3">
+            <button
+              type="button"
+              onClick={handleDemo}
+              disabled={busy}
+              className="w-full py-2.5 px-4 text-sm font-medium text-[#183a2b] dark:text-[#a8d5be] bg-[#f7f5ef] dark:bg-[#1a2b23] border border-[#d6cfc0] dark:border-[#2e4339] hover:bg-[#ece7dc] dark:hover:bg-[#22362d] rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+            >
+              Explore Demo Workspace
+            </button>
+            <p className="text-center text-sm text-[#5f6661] dark:text-[#9eb0a5]">
+              {mode === 'login' ? (
+                <>
+                  New to ClientSphere?{' '}
+                  <button type="button" onClick={() => { setError(''); onSwitchMode('register'); }} className="font-medium text-[#183a2b] dark:text-[#7ed3a8] hover:underline cursor-pointer">
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button type="button" onClick={() => { setError(''); onSwitchMode('login'); }} className="font-medium text-[#183a2b] dark:text-[#7ed3a8] hover:underline cursor-pointer">
+                    Sign in
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
