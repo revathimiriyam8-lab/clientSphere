@@ -67,3 +67,72 @@ export function SettingsPage() {
       setSaving(false);
     }
   };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordForm.newPassword.length < 8) {
+      notify('New password must be at least 8 characters.', 'error');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      notify('New passwords do not match.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiRequest('/api/auth/password', {
+        method: 'PUT',
+        body: JSON.stringify({
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      notify('Password updated.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Password change failed.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await apiRequest<{ settings: AppSettings }>('/api/crm/settings', {
+        method: 'PUT',
+        body: JSON.stringify(appForm),
+      });
+      setSettings(res.settings);
+      applyTheme(res.settings.theme);
+      notify('Workspace preferences saved.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to save settings.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportBusy(true);
+    try {
+      const content = await file.text();
+      const detectedFormat = file.name.toLowerCase().endsWith('.json') ? 'json' : importFormat;
+      const res = await apiRequest<{ importedCount: number; entity: string }>(
+        `/api/data/import/${importEntity}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ format: detectedFormat, content }),
+        },
+      );
+      notify(`Imported ${res.importedCount} ${res.entity} records.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Import failed.', 'error');
+    } finally {
+      setImportBusy(false);
+      e.target.value = '';
+    }
+  };
