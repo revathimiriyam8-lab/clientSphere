@@ -192,3 +192,67 @@ export function LeadsPage() {
           createDeal: createDealOnConvert,
           dealTitle: dealTitleOnConvert.trim() || undefined,
         }),
+      });
+      setLeads((prev) => prev.map((l) => (l.id === converting.id ? res.lead : l)));
+      notify(`Converted ${converting.name} into a customer contact.`);
+      setConverting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Conversion failed.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-[var(--font-display)] text-2xl sm:text-3xl text-[#122c20] dark:text-[#ecebe6] tracking-tight">Leads</h1>
+          <p className="mt-1 text-sm text-[#5f6661] dark:text-[#9eb0a5]">
+            {filtered.length} matching leads · Convert qualified records directly into customer accounts.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button type="button" onClick={() => downloadExport('leads', 'csv').catch((e) => notify(e.message, 'error'))} className={secondaryButtonClass}>
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
+          <button type="button" onClick={openCreate} className={primaryButtonClass}>
+            <Plus className="w-4 h-4" /> New Lead
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-4 flex flex-col md:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#7a827d]" />
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by lead name, email, or company..." className={`${inputBaseClass} pl-9`} />
+        </div>
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className={`${inputBaseClass} md:w-44`}>
+          <option value="All">All Statuses</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select aria-label="Filter by source" value={sourceFilter} onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }} className={`${inputBaseClass} md:w-44`}>
+          <option value="All">All Sources</option>
+          {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+
+      <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl overflow-hidden">
+        <div className="overflow-x-auto crm-scroll">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-[#fdfcf9] dark:bg-[#111c17] border-b border-[#e3ddd0] dark:border-[#24342c] text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">
+              <tr>
+                <th className="py-3 px-4">
+                  <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 cursor-pointer hover:text-[#122c20] dark:hover:text-[#ecebe6]">
+                    Lead <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
+                <th className="py-3 px-4">Company</th>
+                <th className="py-3 px-4">Source</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Priority</th>
+                <th className="py-3 px-4 text-right">
+                  <button type="button" onClick={() => toggleSort('estimatedValue')} className="inline-flex items-center gap-1 cursor-pointer hover:text-[#122c20] dark:hover:text-[#ecebe6]">
+                    Est. Value <ArrowUpDown className="w-3 h-3" />
+                  </button>
+                </th>
