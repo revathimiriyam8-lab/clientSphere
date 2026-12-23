@@ -326,3 +326,68 @@ export function LandingPage({
                 <Avatar name="Marcus Chen" src="/src/assets/images/avatar_marcus_chen_1797833734976.jpg" sizeClass="w-11 h-11 text-sm" />
                 <div>
                   <p className="text-sm font-semibold text-[#122c20]">Marcus Chen</p>
+                  <p className="text-xs text-[#5f6661]">VP of Commercial Operations · Harborline Logistics</p>
+                </div>
+              </footer>
+            </blockquote>
+
+            <blockquote className="flex flex-col justify-between p-7 bg-white border border-[#e3ddd0] rounded-xl">
+              <p className="text-base text-[#1c1f1d] leading-relaxed">
+                “We needed a CRM that kept data portable in plain CSV and JSON files without forcing
+                a complex consulting project. Our account managers adopted the Kanban board the same
+                afternoon.”
+              </p>
+              <footer className="mt-6 flex items-center gap-3.5">
+                <Avatar name="Priya Nair" src="/src/assets/images/avatar_priya_nair_1797833736680.jpg" sizeClass="w-11 h-11 text-sm" />
+                <div>
+                  <p className="text-sm font-semibold text-[#122c20]">Priya Nair</p>
+                  <p className="text-xs text-[#5f6661]">Director of Operations · Verbena Botanicals</p>
+                </div>
+              </footer>
+            </blockquote>
+          </div>
+        </section>
+
+        <section id="contact" className="max-w-7xl mx-auto px-6 py-20 border-t border-[#e0d9ca]">
+          <div className="grid lg:grid-cols-12 gap-12 items-start">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-medium text-[#286148] mb-2">Contact Sales</p>
+              <h2 className="font-[var(--font-display)] text-3xl text-[#122c20] tracking-tight">
+                Plan your rollout with our team.
+              </h2>
+              <p className="mt-4 text-sm text-[#4a514c] leading-relaxed">
+                Have questions about migrating CSV contact lists, configuring team permissions, or
+                running a guided demo? Leave a note and we will respond within one business day.
+              </p>
+              <p className="mt-6 text-sm text-[#3a403c]">
+                Direct desk · <span className="font-medium">hello@clientsphere.io</span>
+              </p>
+            </div>
+
+            <div className="lg:col-span-7 bg-white border border-[#e3ddd0] rounded-xl p-7">
+              {contactSent ? (
+                <div className="py-8 text-center">
+                  <h3 className="text-lg font-semibold text-[#122c20]">Thank you for reaching out</h3>
+                  <p className="mt-2 text-sm text-[#4a514c]">
+                    We received your note from <span className="font-medium">{contactForm.email}</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContactSent(false);
+                      setContactForm({ name: '', email: '', company: '', message: '' });
+                    }}
+                    className="mt-6 px-4 py-2 text-sm font-medium text-[#183a2b] border border-[#d6cfc0] rounded-lg hover:bg-[#f7f5ef] cursor-pointer"
+                  >
+                    Send Another Note
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleInquirySubmit} className="space-y-4" noValidate>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[#3a403c] mb-1.5">Full Name *</label>
+                      <input
+                        type="text"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm((f) => ({ ...f, name: e.target.value }))}
