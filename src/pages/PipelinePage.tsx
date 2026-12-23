@@ -247,3 +247,65 @@ export function PipelinePage() {
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
+
+                  <div className="space-y-2.5 flex-1">
+                    {stageDeals.length === 0 ? (
+                      <div className="border border-dashed border-[#d6cfc0] dark:border-[#2c4036] rounded-lg p-4 text-center text-xs text-[#7a827d]">
+                        Drop a deal here
+                      </div>
+                    ) : (
+                      stageDeals.map((deal) => (
+                        <article
+                          key={deal.id}
+                          draggable
+                          onDragStart={(e) => {
+                            setDragDealId(deal.id);
+                            e.dataTransfer.setData('text/plain', deal.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragDealId(null);
+                            setDropStage(null);
+                          }}
+                          className="bg-white dark:bg-[#16251e] border border-[#e3ddd0] dark:border-[#283c32] rounded-lg p-3.5 cursor-grab active:cursor-grabbing hover:border-[#1f4b38] dark:hover:border-[#498769] transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-sm font-medium text-[#1c1f1d] dark:text-[#ecebe6] leading-snug">
+                              {deal.title}
+                            </h3>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button type="button" onClick={() => openEdit(deal)} title="Edit deal" className="p-1 rounded text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => setDeleting(deal)} title="Delete deal" className="p-1 rounded text-[#9e2a2b] dark:text-[#f29696] hover:bg-[#fef2f2] dark:hover:bg-[#351c1c] cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                          <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mt-1 truncate">
+                            {deal.companyName || 'Unassigned company'} {deal.contactName ? `· ${deal.contactName}` : ''}
+                          </p>
+                          <div className="mt-3 flex items-baseline justify-between text-xs">
+                            <span className="font-[var(--font-mono)] tabular-nums font-medium text-[#122c20] dark:text-[#ecebe6]">
+                              {formatCurrency(deal.value, currency)}
+                            </span>
+                            <span className="font-[var(--font-mono)] tabular-nums text-[#5f6661] dark:text-[#9eb0a5]">
+                              {deal.probability}% prob
+                            </span>
+                          </div>
+                          <div className="mt-2.5 pt-2.5 border-t border-[#ece7dc] dark:border-[#24342c] flex items-center justify-between gap-2 text-[11px] text-[#5f6661] dark:text-[#9eb0a5]">
+                            <span className="truncate">{deal.owner}</span>
+                            <span className="font-[var(--font-mono)] tabular-nums shrink-0">{formatShortDate(deal.expectedCloseDate)}</span>
+                          </div>
+                          <div className="mt-2">
+                            <select
+                              aria-label={`Change stage for ${deal.title}`}
+                              value={deal.stage}
+                              onChange={(e) => moveDealStage(deal.id, e.target.value as DealStage)}
+                              className="w-full text-[11px] px-2 py-1 bg-[#f7f5ef] dark:bg-[#111c17] border border-[#ddd6c7] dark:border-[#2a3c33] rounded text-[#3a403c] dark:text-[#c7d3cb]"
+                            >
+                              {STAGES.map((s) => <option key={s} value={s}>Stage: {s}</option>)}
+                            </select>
+                          </div>
+                        </article>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
