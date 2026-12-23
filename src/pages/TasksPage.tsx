@@ -270,3 +270,71 @@ export function TasksPage() {
                           {task.description && (
                             <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mt-0.5">{task.description}</p>
                           )}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#5f6661] dark:text-[#9eb0a5]">
+                            <span className={statusColorClass(task.status)}>{task.status}</span>
+                            <span>·</span>
+                            <span className={priorityColorClass(task.priority)}>{task.priority}</span>
+                            <span>·</span>
+                            <span>{task.assignee}</span>
+                            {task.relatedName && <><span>·</span><span>{task.relatedName}</span></>}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`text-xs font-[var(--font-mono)] tabular-nums ${overdue ? 'text-[#9e2a2b] dark:text-[#f29696] font-medium' : 'text-[#5f6661] dark:text-[#9eb0a5]'}`}>
+                          {overdue ? 'Overdue · ' : ''}{formatShortDate(task.dueDate)}
+                        </span>
+                        <button type="button" onClick={() => openEdit(task)} className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => setDeleting(task)} className="p-1.5 rounded-md text-[#9e2a2b] dark:text-[#f29696] hover:bg-[#fef2f2] dark:hover:bg-[#351c1c] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">{monthLabel}</h2>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCalMonth((m) => (m.month === 0 ? { year: m.year - 1, month: 11 } : { year: m.year, month: m.month - 1 }))}
+                className="p-1.5 rounded-md border border-[#d6cfc0] dark:border-[#2e4339] hover:bg-[#f7f5ef] dark:hover:bg-[#1f3229] cursor-pointer"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalMonth((m) => (m.month === 11 ? { year: m.year + 1, month: 0 } : { year: m.year, month: m.month + 1 }))}
+                className="p-1.5 rounded-md border border-[#d6cfc0] dark:border-[#2e4339] hover:bg-[#f7f5ef] dark:hover:bg-[#1f3229] cursor-pointer"
+                aria-label="Next month"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-px bg-[#e3ddd0] dark:bg-[#24342c] rounded-lg overflow-hidden border border-[#e3ddd0] dark:border-[#24342c]">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+              <div key={d} className="bg-[#fdfcf9] dark:bg-[#111c17] py-2 text-center text-xs font-medium text-[#5f6661] dark:text-[#9eb0a5]">{d}</div>
+            ))}
+            {cells.map((day, idx) => {
+              if (day === null) {
+                return <div key={`empty-${idx}`} className="bg-[#f7f5ef]/60 dark:bg-[#0e1713] min-h-[86px]" />;
+              }
+              const dateKey = `${calMonth.year}-${String(calMonth.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const dayTasks = tasks.filter((t) => t.dueDate === dateKey);
+              return (
+                <div key={dateKey} className="bg-white dark:bg-[#14211b] min-h-[86px] p-1.5 flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => openCreate(dateKey)}
+                    className="self-start text-xs font-[var(--font-mono)] tabular-nums text-[#5f6661] dark:text-[#9eb0a5] hover:text-[#122c20] cursor-pointer px-1"
+                    title="Add task on this date"
+                  >
+                    {day}
+                  </button>
