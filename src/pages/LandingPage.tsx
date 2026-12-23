@@ -260,3 +260,69 @@ export function LandingPage({
                     <p className="mt-3 text-sm text-[#4a514c] leading-relaxed max-w-xl">{cap.body}</p>
                   </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="workflow" className="max-w-7xl mx-auto px-6 py-20">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-6">
+              <div className="aspect-[4/3] rounded-xl overflow-hidden border border-[#ddd6c7] bg-[#ece7dc]">
+                {!deskImgFailed ? (
+                  <img
+                    src="/src/assets/images/feature_workspace_desk_1797833736811.jpg"
+                    alt="Sales director desk with forest green fountain pen and warm ivory linen mat"
+                    referrerPolicy="no-referrer"
+                    onError={() => setDeskImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center p-10 bg-[#183a2b] text-[#f7f5ef]">
+                    <span className="font-[var(--font-display)] text-2xl">Clarity before volume.</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="lg:col-span-6">
+              <p className="text-xs font-medium text-[#286148] mb-2">How Teams Run ClientSphere</p>
+              <h2 className="font-[var(--font-display)] text-3xl text-[#122c20] tracking-tight">
+                Replace fragmented spreadsheets with repeatable weekly execution.
+              </h2>
+              <div className="mt-8 space-y-6 divide-y divide-[#e3ddd0]">
+                <div className="pt-0">
+                  <h3 className="text-base font-semibold text-[#122c20]">01. Qualify &amp; convert incoming leads</h3>
+                  <p className="mt-1.5 text-sm text-[#4a514c] leading-relaxed">
+                    Capture inquiries, prioritize high-value accounts, and convert qualified leads
+                    into customer contacts without re-entering company details.
+                  </p>
+                </div>
+                <div className="pt-6">
+                  <h3 className="text-base font-semibold text-[#122c20]">02. Keep follow-ups and overdue tasks visible</h3>
+                  <p className="mt-1.5 text-sm text-[#4a514c] leading-relaxed">
+                    Every call, meeting, email, and note anchors directly to the related lead,
+                    contact, or deal with reminders surfaced on your dashboard.
+                  </p>
+                </div>
+                <div className="pt-6">
+                  <h3 className="text-base font-semibold text-[#122c20]">03. Audit pipeline health and export cleanly</h3>
+                  <p className="mt-1.5 text-sm text-[#4a514c] leading-relaxed">
+                    Review lead source ROI, win rates, monthly closed revenue, and customer growth
+                    with formula-safe CSV and structured JSON downloads.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-20 pt-14 border-t border-[#e0d9ca] grid md:grid-cols-2 gap-10">
+            <blockquote className="flex flex-col justify-between p-7 bg-white border border-[#e3ddd0] rounded-xl">
+              <p className="text-base text-[#1c1f1d] leading-relaxed">
+                “Moving from regional spreadsheets into ClientSphere cut our Monday pipeline review
+                from ninety minutes to twenty. Every renewal stakeholder and signed quote sits in
+                one clean thread.”
+              </p>
+              <footer className="mt-6 flex items-center gap-3.5">
+                <Avatar name="Marcus Chen" src="/src/assets/images/avatar_marcus_chen_1797833734976.jpg" sizeClass="w-11 h-11 text-sm" />
+                <div>
+                  <p className="text-sm font-semibold text-[#122c20]">Marcus Chen</p>
