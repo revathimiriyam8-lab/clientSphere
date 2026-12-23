@@ -1,0 +1,65 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowUpDown, Download, Eye, Pencil, Plus, Search, Trash2, UserCheck } from 'lucide-react';
+import { apiRequest, downloadExport } from '../lib/api.ts';
+import { formatCurrency, formatShortDate } from '../lib/format.ts';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useToast } from '../components/ui/Toast.tsx';
+import { Modal } from '../components/ui/Modal.tsx';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog.tsx';
+import {
+  inputBaseClass,
+  labelBaseClass,
+  primaryButtonClass,
+  priorityColorClass,
+  secondaryButtonClass,
+  statusColorClass,
+} from '../components/ui/Styles.ts';
+import type { Lead, LeadSource, LeadStatus, PriorityLevel } from '../types/crm.ts';
+
+const STATUSES: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Proposal', 'Converted', 'Lost'];
+const SOURCES: LeadSource[] = ['Website', 'Referral', 'Cold Outreach', 'LinkedIn', 'Conference', 'Partner'];
+const PRIORITIES: PriorityLevel[] = ['Low', 'Medium', 'High'];
+const PAGE_SIZE = 7;
+
+const EMPTY_FORM = {
+  name: '',
+  email: '',
+  phone: '',
+  company: '',
+  source: 'Website' as LeadSource,
+  status: 'New' as LeadStatus,
+  priority: 'Medium' as PriorityLevel,
+  estimatedValue: 0,
+  notes: '',
+};
+
+export function LeadsPage() {
+  const { currency } = useAuth();
+  const { notify } = useToast();
+
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [sourceFilter, setSourceFilter] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'name' | 'estimatedValue'>('createdAt');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(1);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Lead | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [viewing, setViewing] = useState<Lead | null>(null);
+  const [deleting, setDeleting] = useState<Lead | null>(null);
+  const [converting, setConverting] = useState<Lead | null>(null);
+  const [createDealOnConvert, setCreateDealOnConvert] = useState(true);
+  const [dealTitleOnConvert, setDealTitleOnConvert] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ items: Lead[] }>('/api/crm/leads');
+      setLeads(res.items);
