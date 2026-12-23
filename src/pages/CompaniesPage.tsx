@@ -201,3 +201,70 @@ export function CompaniesPage() {
                   {url && (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#286148] dark:text-[#7ed3a8] hover:underline shrink-0">
                       Website <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Company' : 'Create Company'}>
+        <form onSubmit={handleSave} className="space-y-4" noValidate>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Company Name *</label><input type="text" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Industry *</label><input type="text" value={form.industry} onChange={(e) => setForm((f) => ({ ...f, industry: e.target.value }))} className={inputBaseClass} required /></div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div><label className={labelBaseClass}>Size</label><input type="text" value={form.size} onChange={(e) => setForm((f) => ({ ...f, size: e.target.value }))} placeholder="50–200" className={inputBaseClass} /></div>
+            <div className="sm:col-span-2"><label className={labelBaseClass}>Location</label><input type="text" value={form.location} onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))} placeholder="Seattle, WA" className={inputBaseClass} /></div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Website</label><input type="text" value={form.website} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))} placeholder="https://company.com" className={inputBaseClass} /></div>
+            <div><label className={labelBaseClass}>Primary Contact</label><input type="text" value={form.primaryContact} onChange={(e) => setForm((f) => ({ ...f, primaryContact: e.target.value }))} className={inputBaseClass} /></div>
+          </div>
+          <div><label className={labelBaseClass}>Annual Revenue ({currency})</label><input type="number" min={0} value={form.annualRevenue} onChange={(e) => setForm((f) => ({ ...f, annualRevenue: Number(e.target.value) }))} className={`${inputBaseClass} font-[var(--font-mono)] tabular-nums`} /></div>
+          <div><label className={labelBaseClass}>Notes</label><textarea rows={3} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} className={inputBaseClass} /></div>
+          {formError && <p className="text-sm text-[#9e2a2b] dark:text-[#f29696]">{formError}</p>}
+          <div className="pt-2 flex justify-end gap-3">
+            <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>Cancel</button>
+            <button type="submit" disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Company'}</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title={viewing?.name ?? 'Company Profile'} maxWidthClass="max-w-xl">
+        {viewing && (
+          <div className="space-y-5 text-sm">
+            <div className="grid grid-cols-2 gap-4 pb-4 border-b border-[#ece7dc] dark:border-[#24342c]">
+              <div><p className="text-xs text-[#5f6661]">Industry</p><p className="mt-0.5 font-medium">{viewing.industry}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Annual Revenue</p><p className="mt-0.5 font-[var(--font-mono)] tabular-nums">{formatCurrency(viewing.annualRevenue, currency)}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Location</p><p className="mt-0.5">{viewing.location || '—'}</p></div>
+              <div><p className="text-xs text-[#5f6661]">Primary Contact</p><p className="mt-0.5">{viewing.primaryContact || '—'}</p></div>
+            </div>
+            <div><p className="text-xs text-[#5f6661] mb-1">Account Notes</p><p className="text-[#3a403c] dark:text-[#c7d3cb]">{viewing.notes || 'No notes recorded.'}</p></div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#122c20] dark:text-[#ecebe6] mb-2">Associated Contacts</h3>
+              <ul className="divide-y divide-[#ece7dc] dark:divide-[#24342c]">
+                {contacts.filter((c) => c.companyId === viewing.id).map((c) => (
+                  <li key={c.id} className="py-2 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-[#1c1f1d] dark:text-[#ecebe6]">{c.name}</p>
+                      <p className="text-xs text-[#5f6661]">{c.jobTitle || 'Contact'} · {c.email}</p>
+                    </div>
+                  </li>
+                ))}
+                {contacts.filter((c) => c.companyId === viewing.id).length === 0 && (
+                  <li className="py-2 text-xs text-[#5f6661]">No contacts linked to this company yet.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={handleDelete} title="Delete Company" message={`Delete "${deleting?.name}"? Associated contacts will remain in your directory.`} busy={saving} />
+    </div>
+  );
+}
