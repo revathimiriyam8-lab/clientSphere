@@ -256,3 +256,68 @@ export function LeadsPage() {
                     Est. Value <ArrowUpDown className="w-3 h-3" />
                   </button>
                 </th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ece7dc] dark:divide-[#203028]">
+              {loading ? (
+                <tr><td colSpan={7} className="py-10 text-center text-[#5f6661]">Loading leads...</td></tr>
+              ) : paged.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center">
+                    <p className="text-sm text-[#5f6661] dark:text-[#9eb0a5]">No leads match your current filters.</p>
+                    <button type="button" onClick={openCreate} className={`${primaryButtonClass} mt-4`}>Create First Lead</button>
+                  </td>
+                </tr>
+              ) : (
+                paged.map((lead) => (
+                  <tr key={lead.id} className="hover:bg-[#f7f5ef]/70 dark:hover:bg-[#192a22] transition-colors">
+                    <td className="py-3 px-4">
+                      <p className="font-medium text-[#1c1f1d] dark:text-[#ecebe6]">{lead.name}</p>
+                      <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5]">{lead.email}</p>
+                    </td>
+                    <td className="py-3 px-4 text-[#3a403c] dark:text-[#c7d3cb]">{lead.company}</td>
+                    <td className="py-3 px-4 text-xs text-[#5f6661] dark:text-[#9eb0a5]">{lead.source}</td>
+                    <td className="py-3 px-4 text-xs"><span className={statusColorClass(lead.status)}>{lead.status}</span></td>
+                    <td className="py-3 px-4 text-xs"><span className={priorityColorClass(lead.priority)}>{lead.priority}</span></td>
+                    <td className="py-3 px-4 text-right font-[var(--font-mono)] tabular-nums text-[#1c1f1d] dark:text-[#ecebe6]">
+                      {formatCurrency(lead.estimatedValue, currency)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1">
+                        {lead.status !== 'Converted' && (
+                          <button type="button" title="Convert to customer" onClick={() => { setConverting(lead); setCreateDealOnConvert(true); setDealTitleOnConvert(`${lead.company} Expansion`); }} className="p-1.5 rounded-md text-[#1f4b38] dark:text-[#7ed3a8] hover:bg-[#e5eee8] dark:hover:bg-[#1f392c] cursor-pointer">
+                            <UserCheck className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button type="button" title="View details" onClick={() => setViewing(lead)} className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Eye className="w-4 h-4" /></button>
+                        <button type="button" title="Edit lead" onClick={() => openEdit(lead)} className="p-1.5 rounded-md text-[#5f6661] hover:bg-[#ece7dc] dark:hover:bg-[#22352c] cursor-pointer"><Pencil className="w-4 h-4" /></button>
+                        <button type="button" title="Delete lead" onClick={() => setDeleting(lead)} className="p-1.5 rounded-md text-[#9e2a2b] dark:text-[#f29696] hover:bg-[#fef2f2] dark:hover:bg-[#351c1c] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPages > 1 && (
+          <div className="px-4 py-3 border-t border-[#e3ddd0] dark:border-[#24342c] flex items-center justify-between text-xs text-[#5f6661] dark:text-[#9eb0a5]">
+            <span className="font-[var(--font-mono)] tabular-nums">Page {currentPage} of {totalPages}</span>
+            <div className="flex items-center gap-2">
+              <button type="button" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-3 py-1.5 border border-[#d6cfc0] dark:border-[#2e4339] rounded-md disabled:opacity-40 cursor-pointer">Previous</button>
+              <button type="button" disabled={currentPage === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-3 py-1.5 border border-[#d6cfc0] dark:border-[#2e4339] rounded-md disabled:opacity-40 cursor-pointer">Next</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Lead' : 'Create Lead'} description="Record prospect details and estimated contract value.">
+        <form onSubmit={handleSave} className="space-y-4" noValidate>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Full Name *</label><input type="text" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputBaseClass} required /></div>
+            <div><label className={labelBaseClass}>Company *</label><input type="text" value={form.company} onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))} className={inputBaseClass} required /></div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className={labelBaseClass}>Email *</label><input type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} className={inputBaseClass} required /></div>
