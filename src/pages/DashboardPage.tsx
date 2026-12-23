@@ -136,3 +136,72 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+            <div>
+              <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6]">Monthly Closed Revenue vs. Pipeline Created</h2>
+              <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mt-0.5">
+                Won revenue total: <span className="font-[var(--font-mono)] tabular-nums text-[#122c20] dark:text-[#ecebe6]">{formatCurrency(m.wonRevenue, currency)}</span>
+              </p>
+            </div>
+            <button type="button" onClick={() => onNavigate('reports')} className="inline-flex items-center gap-1 text-xs font-medium text-[#183a2b] dark:text-[#7ed3a8] hover:underline cursor-pointer">
+              Full Reports <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.monthlySales} barGap={6}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis dataKey="month" tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: tickColor, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCurrency(Number(v), currency, true)} />
+                <Tooltip
+                  formatter={(value) => formatCurrency(Number(value), currency)}
+                  contentStyle={{
+                    backgroundColor: theme === 'forest-dark' ? '#14211b' : '#ffffff',
+                    border: `1px solid ${theme === 'forest-dark' ? '#2a3c33' : '#ddd6c7'}`,
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                />
+                <Bar dataKey="won" name="Won Revenue" fill="#1f4b38" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pipeline" name="Pipeline Created" fill="#b7c6bc" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <h2 className="text-base font-semibold text-[#122c20] dark:text-[#ecebe6] mb-1">Sales Pipeline Overview</h2>
+          <p className="text-xs text-[#5f6661] dark:text-[#9eb0a5] mb-5">
+            Weighted forecast: <span className="font-[var(--font-mono)] tabular-nums text-[#122c20] dark:text-[#ecebe6]">{formatCurrency(m.weightedPipelineValue, currency)}</span>
+          </p>
+          <div className="space-y-3.5">
+            {data.pipelineByStage.map((row) => {
+              const maxVal = Math.max(...data.pipelineByStage.map((s) => s.value), 1);
+              const pct = Math.max((row.value / maxVal) * 100, row.count > 0 ? 6 : 0);
+              return (
+                <div key={row.stage}>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className={statusColorClass(row.stage)}>
+                      {row.stage} <span className="text-[#7a827d] dark:text-[#7f9187] font-normal">({row.count})</span>
+                    </span>
+                    <span className="font-[var(--font-mono)] tabular-nums text-[#1c1f1d] dark:text-[#d8e0db]">
+                      {formatCurrency(row.value, currency, true)}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#ece7dc] dark:bg-[#1d2e26] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${row.stage === 'Lost' ? 'bg-[#a62c2b]' : row.stage === 'Won' ? 'bg-[#1c5e3f]' : 'bg-[#286148]'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 bg-white dark:bg-[#14211b] border border-[#e3ddd0] dark:border-[#24342c] rounded-xl p-6">
+          <div className="flex items-center justify-between mb-4">
