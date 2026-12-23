@@ -81,3 +81,85 @@ export function ContactsPage() {
     setFormOpen(true);
   };
 
+  const openEdit = (contact: Contact) => {
+    setEditing(contact);
+    setForm({
+      name: contact.name,
+      email: contact.email,
+      phone: contact.phone,
+      companyId: contact.companyId,
+      companyName: contact.companyName,
+      jobTitle: contact.jobTitle,
+      address: contact.address,
+      tagsText: contact.tags.join(', '),
+      notes: contact.notes,
+    });
+    setFormError('');
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!form.name.trim() || !form.email.trim()) {
+      setFormError('Name and email are required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setFormError('Please enter a valid email address.');
+      return;
+    }
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      companyId: form.companyId,
+      companyName: form.companyName.trim(),
+      jobTitle: form.jobTitle.trim(),
+      address: form.address.trim(),
+      tags: form.tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+      notes: form.notes.trim(),
+    };
+    setSaving(true);
+    try {
+      if (editing) {
+        const res = await apiRequest<{ item: Contact }>(`/api/crm/contacts/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        setContacts((prev) => prev.map((c) => (c.id === editing.id ? res.item : c)));
+        notify('Contact updated.');
+      } else {
+        const res = await apiRequest<{ item: Contact }>('/api/crm/contacts', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        setContacts((prev) => [res.item, ...prev]);
+        notify('Contact added.');
+      }
+      setFormOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save contact.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/api/crm/contacts/${deleting.id}`, { method: 'DELETE' });
+      setContacts((prev) => prev.filter((c) => c.id !== deleting.id));
+      notify('Contact deleted.');
+      setDeleting(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not delete contact.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const viewingHistory = viewing
+    ? activities.filter((a) => a.relatedType === 'contact' && a.relatedId === viewing.id)
+    : [];
